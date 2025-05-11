@@ -27,3 +27,5 @@ const Dashboard = () => (
     </CardContent>
   </Card>
 );
+
+export default Dashboard
