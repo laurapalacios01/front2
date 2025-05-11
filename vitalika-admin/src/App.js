@@ -10,13 +10,53 @@ import { createTheme } from '@mui/material/styles';
 const theme = createTheme({
   palette: {
     primary: {
-      main: '#FF6B6B',
+      main: '#4771b7', // Blue from your app
     },
     secondary: {
-      main: '#4ECDC4',
+      main: '#d46294', // Pink from your app
+    },
+    success: {
+      main: '#66ca95', // Green from your app
     },
     background: {
-      default: '#F7F7F7',
+      default: '#f5f5f5',
+    },
+  },
+  typography: {
+    fontFamily: '"Roboto", "Helvetica", "Arial", sans-serif',
+    h1: {
+      color: '#4771b7',
+      fontWeight: 700,
+    },
+    h2: {
+      color: '#4771b7',
+      fontWeight: 600,
+    },
+    h3: {
+      color: '#4771b7',
+      fontWeight: 600,
+    },
+  },
+  components: {
+    MuiButton: {
+      styleOverrides: {
+        root: {
+          borderRadius: 12,
+          textTransform: 'none',
+          padding: '8px 16px',
+        },
+        contained: {
+          boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+        },
+      },
+    },
+    MuiCard: {
+      styleOverrides: {
+        root: {
+          borderRadius: 16,
+          boxShadow: '0 4px 6px rgba(0,0,0,0.1)',
+        },
+      },
     },
   },
 });

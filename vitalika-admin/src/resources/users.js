@@ -10,6 +10,8 @@ import {
   DateField,
   BooleanField,
   BooleanInput,
+  required,
+  email,
 } from 'react-admin';
 
 export const UserList = () => (
@@ -18,8 +20,10 @@ export const UserList = () => (
       <TextField source="id" />
       <EmailField source="email" />
       <TextField source="username" />
+      <TextField source="full_name" />
       <DateField source="created_at" />
       <BooleanField source="is_active" />
+      <BooleanField source="is_superuser" />
     </Datagrid>
   </List>
 );
@@ -27,9 +31,11 @@ export const UserList = () => (
 export const UserEdit = () => (
   <Edit>
     <SimpleForm>
-      <TextInput source="email" />
-      <TextInput source="username" />
+      <TextInput source="email" validate={[required(), email()]} />
+      <TextInput source="username" validate={required()} />
+      <TextInput source="full_name" />
       <BooleanInput source="is_active" />
+      <BooleanInput source="is_superuser" />
     </SimpleForm>
   </Edit>
 );
@@ -37,9 +43,12 @@ export const UserEdit = () => (
 export const UserCreate = () => (
   <Create>
     <SimpleForm>
-      <TextInput source="email" />
-      <TextInput source="username" />
-      <BooleanInput source="is_active" />
+      <TextInput source="email" validate={[required(), email()]} />
+      <TextInput source="username" validate={required()} />
+      <TextInput source="full_name" />
+      <TextInput source="password" type="password" validate={required()} />
+      <BooleanInput source="is_active" defaultValue={true} />
+      <BooleanInput source="is_superuser" defaultValue={false} />
     </SimpleForm>
   </Create>
 );
