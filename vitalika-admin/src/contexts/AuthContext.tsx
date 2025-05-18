@@ -1,17 +1,11 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-
-interface User {
-  id: string;
-  name: string;
-  email: string;
-  role: string;
-}
+import { authService } from '../services/auth';
+import { toast } from 'react-hot-toast';
 
 interface AuthContextType {
   isAuthenticated: boolean;
-  user: User | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (username: string, password: string) => Promise<void>;
   logout: () => void;
 }
 
@@ -19,59 +13,31 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
-  if (context === undefined) {
+  if (!context) {
     throw new Error('useAuth must be used within an AuthProvider');
   }
   return context;
 };
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Check if user is already logged in
-    const checkAuth = () => {
-      const token = localStorage.getItem('vitalika_admin_token');
-      const userData = localStorage.getItem('vitalika_admin_user');
-      
-      if (token && userData) {
-        setIsAuthenticated(true);
-        setUser(JSON.parse(userData));
-      }
-      
-      setLoading(false);
-    };
-    
-    checkAuth();
+    const token = localStorage.getItem('token');
+    setIsAuthenticated(!!token);
+    setLoading(false);
   }, []);
 
-  const login = async (email: string, password: string) => {
+  const login = async (username: string, password: string) => {
     setLoading(true);
-    
     try {
-      // In a real app, you would make an API call here
-      // For now, we'll simulate a successful login with hardcoded credentials
-      if (email === 'admin@vitalika.app' && password === 'admin123') {
-        const mockUser = {
-          id: '1',
-          name: 'Admin User',
-          email: 'admin@vitalika.app',
-          role: 'admin'
-        };
-        
-        // Store auth data in localStorage
-        localStorage.setItem('vitalika_admin_token', 'mock_token_123');
-        localStorage.setItem('vitalika_admin_user', JSON.stringify(mockUser));
-        
-        setUser(mockUser);
-        setIsAuthenticated(true);
-      } else {
-        throw new Error('Invalid credentials');
-      }
+      const response = await authService.login(username, password);
+      localStorage.setItem('token', response.access_token);
+      setIsAuthenticated(true);
     } catch (error) {
       console.error('Login error:', error);
+      toast.error('Credenciales inválidas');
       throw error;
     } finally {
       setLoading(false);
@@ -79,22 +45,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logout = () => {
-    localStorage.removeItem('vitalika_admin_token');
-    localStorage.removeItem('vitalika_admin_user');
-    setUser(null);
+    localStorage.removeItem('token');
     setIsAuthenticated(false);
   };
 
   return (
-    <AuthContext.Provider
-      value={{
-        isAuthenticated,
-        user,
-        loading,
-        login,
-        logout
-      }}
-    >
+    <AuthContext.Provider value={{ isAuthenticated, loading, login, logout }}>
       {children}
     </AuthContext.Provider>
   );
