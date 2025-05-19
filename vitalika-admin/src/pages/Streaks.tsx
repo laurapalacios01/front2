@@ -1,76 +1,45 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Search, Filter, Plus, Download, ChevronDown, MoreHorizontal, Edit, Trash2, Eye, Flame } from 'lucide-react';
-
-// Mock streaks data
-const mockStreaks = [
-  {
-    id: '1',
-    name: 'Water Streak',
-    description: 'Beber 4 vasos de agua al día',
-    duration: 5,
-    reward: 500,
-    usersActive: 324,
-    usersCompleted: 189,
-    icon: 'Water',
-    color: '#4771b7',
-    status: 'active'
-  },
-  {
-    id: '2',
-    name: 'Breakfast Streak',
-    description: 'Desayunar saludable',
-    duration: 3,
-    reward: 300,
-    usersActive: 287,
-    usersCompleted: 154,
-    icon: 'Coffee',
-    color: '#d46294',
-    status: 'active'
-  },
-  {
-    id: '3',
-    name: 'Mindfulness Streak',
-    description: 'Practicar meditación diaria',
-    duration: 7,
-    reward: 700,
-    usersActive: 156,
-    usersCompleted: 92,
-    icon: 'Brain',
-    color: '#8e44ad',
-    status: 'active'
-  },
-  {
-    id: '4',
-    name: 'Walking Streak',
-    description: 'Caminar 30 minutos al día',
-    duration: 10,
-    reward: 1000,
-    usersActive: 201,
-    usersCompleted: 78,
-    icon: 'Footprints',
-    color: '#66ca95',
-    status: 'active'
-  },
-  {
-    id: '5',
-    name: 'Reading Streak',
-    description: 'Leer 15 minutos antes de dormir',
-    duration: 5,
-    reward: 450,
-    usersActive: 143,
-    usersCompleted: 67,
-    icon: 'BookOpen',
-    color: '#ff9500',
-    status: 'inactive'
-  }
-];
+import { streakService, type Streak } from '../services/streaks';
+import { toast } from 'react-hot-toast';
 
 const Streaks: React.FC = () => {
+  const [streaks, setStreaks] = useState<Streak[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  const filteredStreaks = mockStreaks.filter(streak => 
+  useEffect(() => {
+    fetchStreaks();
+  }, []);
+
+  const fetchStreaks = async () => {
+    try {
+      const data = await streakService.getStreaks();
+      setStreaks(data);
+    } catch (error) {
+      console.error('Error fetching streaks:', error);
+      toast.error('Error al cargar las rachas');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDeleteStreak = async (id: string) => {
+    if (window.confirm('¿Estás seguro de que quieres eliminar esta racha?')) {
+      try {
+        await streakService.deleteStreak(id);
+        toast.success('Racha eliminada exitosamente');
+        fetchStreaks();
+      } catch (error) {
+        console.error('Error deleting streak:', error);
+        toast.error('Error al eliminar la racha');
+      }
+    }
+  };
+
+  const filteredStreaks = streaks.filter(streak => 
     streak.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     streak.description.toLowerCase().includes(searchTerm.toLowerCase())
   );
@@ -82,6 +51,14 @@ const Streaks: React.FC = () => {
       setActiveDropdown(streakId);
     }
   };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -107,7 +84,6 @@ const Streaks: React.FC = () => {
         </div>
       </div>
 
-      {/* Filters and search */}
       <div className="flex flex-col sm:flex-row gap-4 justify-between">
         <div className="relative flex-grow max-w-md">
           <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -133,7 +109,6 @@ const Streaks: React.FC = () => {
         </div>
       </div>
 
-      {/* Streaks cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {filteredStreaks.map((streak) => (
           <div 
@@ -170,7 +145,10 @@ const Streaks: React.FC = () => {
                         <Edit size={16} className="mr-2" />
                         Editar
                       </button>
-                      <button className="flex items-center w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-gray-50">
+                      <button 
+                        onClick={() => handleDeleteStreak(streak.id)}
+                        className="flex items-center w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-gray-50"
+                      >
                         <Trash2 size={16} className="mr-2" />
                         Eliminar
                       </button>

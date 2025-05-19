@@ -1,77 +1,46 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Search, Filter, Plus, Download, ChevronDown, MoreHorizontal, Edit, Trash2, Eye, CircleDollarSign } from 'lucide-react';
-
-// Mock store products data
-const mockProducts = [
-  {
-    id: '1',
-    title: 'Recetas Vegetarianas',
-    category: 'Recetas',
-    description: '10 recetas vegetarianas fáciles y nutritivas',
-    price: 100,
-    purchases: 78,
-    image: 'https://images.pexels.com/photos/1640777/pexels-photo-1640777.jpeg',
-    status: 'active'
-  },
-  {
-    id: '2',
-    title: 'Postres Saludables',
-    category: 'Recetas',
-    description: 'Dulces sin azúcar refinada y bajos en calorías',
-    price: 80,
-    purchases: 62,
-    image: 'https://images.pexels.com/photos/1099680/pexels-photo-1099680.jpeg',
-    status: 'active'
-  },
-  {
-    id: '3',
-    title: '20% en Suplementos',
-    category: 'Descuentos',
-    description: 'Descuento válido en tiendas naturistas asociadas',
-    price: 200,
-    purchases: 34,
-    image: 'https://images.pexels.com/photos/3735149/pexels-photo-3735149.jpeg',
-    status: 'active'
-  },
-  {
-    id: '4',
-    title: '30% en Spa',
-    category: 'Descuentos',
-    description: 'Descuento para masajes y tratamientos de spa',
-    price: 300,
-    purchases: 27,
-    image: 'https://images.pexels.com/photos/3188/love-romantic-bath-candlelight.jpg',
-    status: 'active'
-  },
-  {
-    id: '5',
-    title: 'Meditación Guiada',
-    category: 'Clases',
-    description: 'Sesión de 1 hora con experto en meditación',
-    price: 150,
-    purchases: 45,
-    image: 'https://images.pexels.com/photos/3822622/pexels-photo-3822622.jpeg',
-    status: 'active'
-  },
-  {
-    id: '6',
-    title: 'Donación Bienestar',
-    category: 'Donaciones',
-    description: 'Apoyo a programas para adultos mayores',
-    price: 50,
-    purchases: 103,
-    image: 'https://images.pexels.com/photos/339620/pexels-photo-339620.jpeg',
-    status: 'active'
-  }
-];
+import { storeService, type Product } from '../services/store';
+import { toast } from 'react-hot-toast';
 
 const Store: React.FC = () => {
+  const [products, setProducts] = useState<Product[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('grid');
+  const [loading, setLoading] = useState(true);
 
-  const filteredProducts = mockProducts.filter(product => 
+  useEffect(() => {
+    fetchProducts();
+  }, []);
+
+  const fetchProducts = async () => {
+    try {
+      const data = await storeService.getProducts();
+      setProducts(data);
+    } catch (error) {
+      console.error('Error fetching products:', error);
+      toast.error('Error al cargar los productos');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDeleteProduct = async (id: string) => {
+    if (window.confirm('¿Estás seguro de que quieres eliminar este producto?')) {
+      try {
+        await storeService.deleteProduct(id);
+        toast.success('Producto eliminado exitosamente');
+        fetchProducts();
+      } catch (error) {
+        console.error('Error deleting product:', error);
+        toast.error('Error al eliminar el producto');
+      }
+    }
+  };
+
+  const filteredProducts = products.filter(product => 
     product.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
     product.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
     product.description.toLowerCase().includes(searchTerm.toLowerCase())
@@ -100,6 +69,14 @@ const Store: React.FC = () => {
     }
   };
 
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
@@ -124,7 +101,6 @@ const Store: React.FC = () => {
         </div>
       </div>
 
-      {/* Filters and search */}
       <div className="flex flex-col sm:flex-row gap-4 justify-between">
         <div className="relative flex-grow max-w-md">
           <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -164,7 +140,6 @@ const Store: React.FC = () => {
         </div>
       </div>
 
-      {/* Products grid view */}
       {viewMode === 'grid' && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredProducts.map((product) => (
@@ -219,7 +194,10 @@ const Store: React.FC = () => {
                           <Edit size={16} className="mr-2" />
                           Editar
                         </button>
-                        <button className="flex items-center w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-gray-50">
+                        <button 
+                          onClick={() => handleDeleteProduct(product.id)}
+                          className="flex items-center w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-gray-50"
+                        >
                           <Trash2 size={16} className="mr-2" />
                           Eliminar
                         </button>
@@ -233,7 +211,6 @@ const Store: React.FC = () => {
         </div>
       )}
 
-      {/* Products list view */}
       {viewMode === 'list' && (
         <div className="bg-white rounded-xl shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
@@ -322,7 +299,10 @@ const Store: React.FC = () => {
                             <Edit size={16} className="mr-2" />
                             Editar
                           </button>
-                          <button className="flex items-center w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-gray-50">
+                          <button 
+                            onClick={() => handleDeleteProduct(product.id)}
+                            className="flex items-center w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-gray-50"
+                          >
                             <Trash2 size={16} className="mr-2" />
                             Eliminar
                           </button>
@@ -335,11 +315,10 @@ const Store: React.FC = () => {
             </table>
           </div>
           
-          {/* Pagination */}
           <div className="px-6 py-4 bg-gray-50 border-t border-gray-200 flex items-center justify-between">
             <div className="hidden sm:block">
               <p className="text-sm text-gray-700">
-                Mostrando <span className="font-medium">1</span> a <span className="font-medium">6</span> de <span className="font-medium">6</span> resultados
+                Mostrando <span className="font-medium">1</span> a <span className="font-medium">{filteredProducts.length}</span> de <span className="font-medium">{products.length}</span> resultados
               </p>
             </div>
             <div className="flex items-center space-x-2">

@@ -1,19 +1,24 @@
 import api from './api';
 
+interface UserResponse {
+  data: User[];
+  count: number;
+}
+
 export interface User {
   id: string;
   name: string;
   email: string;
   country: string;
   city: string;
-  comuna: string;
+  comuna: string | null;
   created_at: string;
 }
 
 export const userService = {
   getUsers: async () => {
-    const response = await api.get<User[]>('/users');
-    return response.data;
+    const response = await api.get<UserResponse>('/users/');
+    return response.data.data;
   },
 
   getUserById: async (id: string) => {
