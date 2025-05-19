@@ -19,6 +19,7 @@ import Streaks from './pages/Streaks';
 import StreakDetail from './pages/StreakDetail';
 import Store from './pages/Store';
 import ProductDetail from './pages/ProductDetail';
+import Settings from './pages/Settings';
 
 // Auth Provider
 import { AuthProvider, useAuth } from './contexts/AuthContext';
@@ -81,6 +82,7 @@ function App() {
             <Route path="streaks/:id" element={<StreakDetail />} />
             <Route path="store" element={<Store />} />
             <Route path="store/:id" element={<ProductDetail />} />
+            <Route path="settings" element={<Settings />} />
           </Route>
           <Route path="/" element={<AuthLayout />}>
             <Route path="login" element={<Login />} />
