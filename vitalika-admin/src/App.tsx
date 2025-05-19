@@ -11,12 +11,15 @@ import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Users from './pages/Users';
 import UserDetail from './pages/UserDetail';
-import Activities from './pages/Activities';
-import ActivityDetail from './pages/ActivityDetail';
+import Snacks from './pages/Snacks';
+import SnackDetail from './pages/SnackDetail';
+import CreateSnack from './pages/CreateSnack';
+import EditSnack from './pages/EditSnack';
 import Streaks from './pages/Streaks';
 import StreakDetail from './pages/StreakDetail';
 import Store from './pages/Store';
 import ProductDetail from './pages/ProductDetail';
+import Settings from './pages/Settings';
 
 // Auth Provider
 import { AuthProvider, useAuth } from './contexts/AuthContext';
@@ -71,12 +74,15 @@ function App() {
             <Route index element={<Dashboard />} />
             <Route path="users" element={<Users />} />
             <Route path="users/:id" element={<UserDetail />} />
-            <Route path="activities" element={<Activities />} />
-            <Route path="activities/:id" element={<ActivityDetail />} />
+            <Route path="snacks" element={<Snacks />} />
+            <Route path="snacks/new" element={<CreateSnack />} />
+            <Route path="snacks/:id" element={<SnackDetail />} />
+            <Route path="snacks/:id/edit" element={<EditSnack />} />
             <Route path="streaks" element={<Streaks />} />
             <Route path="streaks/:id" element={<StreakDetail />} />
             <Route path="store" element={<Store />} />
             <Route path="store/:id" element={<ProductDetail />} />
+            <Route path="settings" element={<Settings />} />
           </Route>
           <Route path="/" element={<AuthLayout />}>
             <Route path="login" element={<Login />} />

@@ -28,7 +28,7 @@ const DashboardLayout: React.FC = () => {
   const navItems = [
     { path: '/', icon: <LayoutDashboard size={20} />, label: 'Dashboard' },
     { path: '/users', icon: <Users size={20} />, label: 'Usuarios' },
-    { path: '/activities', icon: <Activity size={20} />, label: 'Actividades' },
+    { path: '/snacks', icon: <Activity size={20} />, label: 'Snacks' },
     { path: '/streaks', icon: <Flame size={20} />, label: 'Rachas' },
     { path: '/store', icon: <ShoppingBag size={20} />, label: 'Tienda' },
     { path: '/settings', icon: <Settings size={20} />, label: 'Configuración' },

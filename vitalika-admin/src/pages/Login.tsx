@@ -101,13 +101,6 @@ const Login: React.FC = () => {
             </button>
           </form>
         </div>
-
-        <div className="px-8 py-6 bg-gray-50 border-t border-gray-100">
-          <p className="text-center text-gray-600 text-sm">
-            Para acceder al panel usa: <br />
-            <span className="font-semibold">admin@vitalika.app / admin123</span>
-          </p>
-        </div>
       </div>
     </div>
   );

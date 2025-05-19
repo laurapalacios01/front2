@@ -1,82 +1,50 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Search, Filter, UserPlus, Download, ChevronDown, MoreHorizontal, Edit, Trash2, Eye } from 'lucide-react';
-
-// Mock user data
-const mockUsers = [
-  {
-    id: '1',
-    name: 'María González',
-    email: 'maria@example.com',
-    location: 'Santiago, Chile',
-    registrationDate: '12 May, 2023',
-    activities: 48,
-    status: 'active'
-  },
-  {
-    id: '2',
-    name: 'Juan Pérez',
-    email: 'juan@example.com',
-    location: 'Buenos Aires, Argentina',
-    registrationDate: '3 Jun, 2023',
-    activities: 32,
-    status: 'active'
-  },
-  {
-    id: '3',
-    name: 'Ana Rodríguez',
-    email: 'ana@example.com',
-    location: 'Lima, Perú',
-    registrationDate: '18 Apr, 2023',
-    activities: 65,
-    status: 'active'
-  },
-  {
-    id: '4',
-    name: 'Carlos López',
-    email: 'carlos@example.com',
-    location: 'Bogotá, Colombia',
-    registrationDate: '22 Jul, 2023',
-    activities: 15,
-    status: 'inactive'
-  },
-  {
-    id: '5',
-    name: 'Carmen Silva',
-    email: 'carmen@example.com',
-    location: 'Santiago, Chile',
-    registrationDate: '8 Mar, 2023',
-    activities: 87,
-    status: 'active'
-  },
-  {
-    id: '6',
-    name: 'Pedro Martínez',
-    email: 'pedro@example.com',
-    location: 'Ciudad de México, México',
-    registrationDate: '16 Aug, 2023',
-    activities: 28,
-    status: 'inactive'
-  },
-  {
-    id: '7',
-    name: 'Laura Torres',
-    email: 'laura@example.com',
-    location: 'Medellín, Colombia',
-    registrationDate: '4 Feb, 2023',
-    activities: 53,
-    status: 'active'
-  }
-];
+import { userService, type User } from '../services/users';
+import { toast } from 'react-hot-toast';
 
 const Users: React.FC = () => {
+  const [users, setUsers] = useState<User[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  const filteredUsers = mockUsers.filter(user => 
+  useEffect(() => {
+    fetchUsers();
+  }, []);
+
+  const fetchUsers = async () => {
+    try {
+      const data = await userService.getUsers();
+      setUsers(data);
+    } catch (error) {
+      console.error('Error fetching users:', error);
+      toast.error('Error al cargar los usuarios');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDeleteUser = async (id: string) => {
+    if (window.confirm('¿Estás seguro de que quieres eliminar este usuario?')) {
+      try {
+        await userService.deleteUser(id);
+        toast.success('Usuario eliminado exitosamente');
+        fetchUsers();
+      } catch (error) {
+        console.error('Error deleting user:', error);
+        toast.error('Error al eliminar el usuario');
+      }
+    }
+  };
+
+  const filteredUsers = users.filter(user => 
     user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    user.location.toLowerCase().includes(searchTerm.toLowerCase())
+    user.country.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    user.city.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (user.comuna?.toLowerCase() || '').includes(searchTerm.toLowerCase())
   );
 
   const toggleDropdown = (userId: string) => {
@@ -86,6 +54,14 @@ const Users: React.FC = () => {
       setActiveDropdown(userId);
     }
   };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -111,7 +87,6 @@ const Users: React.FC = () => {
         </div>
       </div>
 
-      {/* Filters and search */}
       <div className="flex flex-col sm:flex-row gap-4 justify-between">
         <div className="relative flex-grow max-w-md">
           <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -137,7 +112,6 @@ const Users: React.FC = () => {
         </div>
       </div>
 
-      {/* Users table */}
       <div className="bg-white rounded-xl shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full">
@@ -150,13 +124,10 @@ const Users: React.FC = () => {
                   Ubicación
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Comuna
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Registro
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Actividades
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Estado
                 </th>
                 <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Acciones
@@ -178,22 +149,13 @@ const Users: React.FC = () => {
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {user.location}
+                    {user.city}, {user.country}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {user.registrationDate}
+                    {user.comuna || '-'}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {user.activities}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                      user.status === 'active' 
-                        ? 'bg-green-100 text-green-800' 
-                        : 'bg-gray-100 text-gray-800'
-                    }`}>
-                      {user.status === 'active' ? 'Activo' : 'Inactivo'}
-                    </span>
+                    {new Date(user.created_at).toLocaleDateString()}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium relative">
                     <button 
@@ -216,7 +178,10 @@ const Users: React.FC = () => {
                           <Edit size={16} className="mr-2" />
                           Editar
                         </button>
-                        <button className="flex items-center w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-gray-50">
+                        <button 
+                          onClick={() => handleDeleteUser(user.id)}
+                          className="flex items-center w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-gray-50"
+                        >
                           <Trash2 size={16} className="mr-2" />
                           Eliminar
                         </button>
@@ -229,11 +194,10 @@ const Users: React.FC = () => {
           </table>
         </div>
         
-        {/* Pagination */}
         <div className="px-6 py-4 bg-gray-50 border-t border-gray-200 flex items-center justify-between">
           <div className="hidden sm:block">
             <p className="text-sm text-gray-700">
-              Mostrando <span className="font-medium">1</span> a <span className="font-medium">7</span> de <span className="font-medium">7</span> resultados
+              Mostrando <span className="font-medium">1</span> a <span className="font-medium">{filteredUsers.length}</span> de <span className="font-medium">{users.length}</span> resultados
             </p>
           </div>
           <div className="flex items-center space-x-2">
