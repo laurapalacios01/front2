@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { toast } from 'react-hot-toast';
 import { Mail, Lock, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -18,10 +17,10 @@ const Login: React.FC = () => {
 
     try {
       await login(email, password);
-      toast.success('Inicio de sesión exitoso');
       navigate('/');
     } catch (error) {
-      toast.error('Correo o contraseña incorrectos');
+      // Error is handled in AuthContext
+      console.error('Login error:', error);
     } finally {
       setIsLoading(false);
     }
@@ -106,4 +105,4 @@ const Login: React.FC = () => {
   );
 };
 
-export default Login;
+export default Login

@@ -2,37 +2,36 @@ import api from './api';
 
 export interface Product {
   id: string;
-  title: string;
-  category: string;
+  name: string;
+  type: string;
+  cost_in_vits: number;
   description: string;
-  price: number;
-  purchases: number;
-  image: string;
-  status: 'active' | 'inactive';
+  image_url?: string | null;
+  icon?: string | null;
 }
 
 export const storeService = {
   getProducts: async () => {
-    const response = await api.get<Product[]>('/store/products');
+    const response = await api.get<Product[]>('/rewards/');
     return response.data;
   },
 
   getProductById: async (id: string) => {
-    const response = await api.get<Product>(`/store/products/${id}`);
+    const response = await api.get<Product>(`/rewards/${id}`);
     return response.data;
   },
 
-  createProduct: async (productData: Partial<Product>) => {
-    const response = await api.post<Product>('/store/products', productData);
+  createProduct: async (productData: Omit<Product, 'id'>) => {
+    const response = await api.post<Product>('/rewards/', productData);
     return response.data;
   },
 
   updateProduct: async (id: string, productData: Partial<Product>) => {
-    const response = await api.put<Product>(`/store/products/${id}`, productData);
+    const response = await api.patch<Product>(`/rewards/${id}`, productData);
     return response.data;
   },
 
   deleteProduct: async (id: string) => {
-    await api.delete(`/store/products/${id}`);
+    await api.delete(`/rewards/${id}`);
   },
 };

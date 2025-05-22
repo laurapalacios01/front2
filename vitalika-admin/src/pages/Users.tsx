@@ -9,6 +9,7 @@ const Users: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [totalCount, setTotalCount] = useState(0);
 
   useEffect(() => {
     fetchUsers();
@@ -16,8 +17,9 @@ const Users: React.FC = () => {
 
   const fetchUsers = async () => {
     try {
-      const data = await userService.getUsers();
-      setUsers(data);
+      const response = await userService.getUsers();
+      setUsers(response.data);
+      setTotalCount(response.count);
     } catch (error) {
       console.error('Error fetching users:', error);
       toast.error('Error al cargar los usuarios');
@@ -197,7 +199,7 @@ const Users: React.FC = () => {
         <div className="px-6 py-4 bg-gray-50 border-t border-gray-200 flex items-center justify-between">
           <div className="hidden sm:block">
             <p className="text-sm text-gray-700">
-              Mostrando <span className="font-medium">1</span> a <span className="font-medium">{filteredUsers.length}</span> de <span className="font-medium">{users.length}</span> resultados
+              Mostrando <span className="font-medium">1</span> a <span className="font-medium">{filteredUsers.length}</span> de <span className="font-medium">{totalCount}</span> resultados
             </p>
           </div>
           <div className="flex items-center space-x-2">
