@@ -17,8 +17,12 @@ import CreateSnack from './pages/CreateSnack';
 import EditSnack from './pages/EditSnack';
 import Streaks from './pages/Streaks';
 import StreakDetail from './pages/StreakDetail';
+import CreateStreak from './pages/CreateStreak';
+import EditStreak from './pages/EditStreak';
 import Store from './pages/Store';
 import ProductDetail from './pages/ProductDetail';
+import CreateProduct from './pages/CreateProduct';
+import EditProduct from './pages/EditProduct';
 import Settings from './pages/Settings';
 
 // Auth Provider
@@ -26,7 +30,15 @@ import { AuthProvider, useAuth } from './contexts/AuthContext';
 
 // Protected Route Component
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, loading } = useAuth();
+  
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+      </div>
+    );
+  }
   
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
@@ -79,9 +91,13 @@ function App() {
             <Route path="snacks/:id" element={<SnackDetail />} />
             <Route path="snacks/:id/edit" element={<EditSnack />} />
             <Route path="streaks" element={<Streaks />} />
+            <Route path="streaks/new" element={<CreateStreak />} />
             <Route path="streaks/:id" element={<StreakDetail />} />
+            <Route path="streaks/:id/edit" element={<EditStreak />} />
             <Route path="store" element={<Store />} />
+            <Route path="store/new" element={<CreateProduct />} />
             <Route path="store/:id" element={<ProductDetail />} />
+            <Route path="store/:id/edit" element={<EditProduct />} />
             <Route path="settings" element={<Settings />} />
           </Route>
           <Route path="/" element={<AuthLayout />}>

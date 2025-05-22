@@ -69,12 +69,13 @@ const Streaks: React.FC = () => {
         </div>
 
         <div className="flex items-center space-x-3">
-          <button 
+          <Link
+            to="/streaks/new"
             className="px-4 py-2 bg-blue-600 text-white rounded-lg flex items-center space-x-2 hover:bg-blue-700 transition-colors"
           >
             <Plus size={18} />
             <span>Nueva Racha</span>
-          </button>
+          </Link>
           <button 
             className="px-4 py-2 bg-white text-gray-700 border border-gray-200 rounded-lg flex items-center space-x-2 hover:bg-gray-50 transition-colors"
           >
@@ -109,92 +110,86 @@ const Streaks: React.FC = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {filteredStreaks.map((streak) => (
-          <div 
-            key={streak.id} 
-            className="bg-white rounded-xl shadow-sm overflow-hidden transition-all hover:shadow-md"
-            style={{ borderTop: `4px solid ${streak.color}` }}
-          >
-            <div className="p-6">
-              <div className="flex justify-between">
-                <div className="flex items-center space-x-3">
-                  <div className="h-10 w-10 rounded-full flex items-center justify-center" style={{ backgroundColor: `${streak.color}20` }}>
-                    <Flame size={20} style={{ color: streak.color }} />
-                  </div>
-                  <h3 className="text-lg font-semibold text-gray-800">{streak.name}</h3>
-                </div>
-                <div className="relative">
-                  <button 
-                    className="text-gray-400 hover:text-gray-600" 
-                    onClick={() => toggleDropdown(streak.id)}
-                  >
-                    <MoreHorizontal size={18} />
-                  </button>
-                  
-                  {activeDropdown === streak.id && (
-                    <div className="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg z-10 border border-gray-100">
-                      <Link
-                        to={`/streaks/${streak.id}`}
-                        className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
-                      >
-                        <Eye size={16} className="mr-2" />
-                        Ver detalles
-                      </Link>
-                      <button className="flex items-center w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
-                        <Edit size={16} className="mr-2" />
-                        Editar
-                      </button>
-                      <button 
-                        onClick={() => handleDeleteStreak(streak.id)}
-                        className="flex items-center w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-gray-50"
-                      >
-                        <Trash2 size={16} className="mr-2" />
-                        Eliminar
-                      </button>
+      <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead className="bg-gray-50">
+              <tr>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Racha
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Duración
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Recompensa
+                </th>
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Acciones
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-200">
+              {filteredStreaks.map((streak) => (
+                <tr key={streak.id} className="hover:bg-gray-50">
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="flex items-center">
+                      <div className="h-10 w-10 rounded-full bg-orange-100 flex items-center justify-center text-orange-600">
+                        <Flame size={20} />
+                      </div>
+                      <div className="ml-4">
+                        <div className="text-sm font-medium text-gray-900">{streak.name}</div>
+                        <div className="text-sm text-gray-500">{streak.description}</div>
+                      </div>
                     </div>
-                  )}
-                </div>
-              </div>
-              
-              <p className="text-sm text-gray-600 mt-3 mb-4">{streak.description}</p>
-              
-              <div className="grid grid-cols-3 gap-4 mb-5">
-                <div className="text-center">
-                  <p className="text-xs text-gray-500">Duración</p>
-                  <p className="text-lg font-semibold" style={{ color: streak.color }}>{streak.duration} días</p>
-                </div>
-                <div className="text-center">
-                  <p className="text-xs text-gray-500">Recompensa</p>
-                  <p className="text-lg font-semibold text-pink-600">{streak.reward} vits</p>
-                </div>
-                <div className="text-center">
-                  <p className="text-xs text-gray-500">Estado</p>
-                  <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                    streak.status === 'active' 
-                      ? 'bg-green-100 text-green-800' 
-                      : 'bg-gray-100 text-gray-800'
-                  }`}>
-                    {streak.status === 'active' ? 'Activa' : 'Inactiva'}
-                  </span>
-                </div>
-              </div>
-              
-              <div className="border-t border-gray-100 pt-4">
-                <div className="flex justify-between text-sm">
-                  <div>
-                    <span className="text-gray-500">Usuarios activos:</span>
-                    <span className="ml-1 font-medium text-gray-800">{streak.usersActive}</span>
-                  </div>
-                  <div>
-                    <span className="text-gray-500">Completadas:</span>
-                    <span className="ml-1 font-medium text-gray-800">{streak.usersCompleted}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        ))}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    {streak.duration_min} minutos
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <span className="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
+                      {streak.vits} vits
+                    </span>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium relative">
+                    <button 
+                      className="text-gray-400 hover:text-gray-600" 
+                      onClick={() => toggleDropdown(streak.id)}
+                    >
+                      <MoreHorizontal size={18} />
+                    </button>
+                    
+                    {activeDropdown === streak.id && (
+                      <div className="absolute right-6 mt-2 w-48 bg-white rounded-md shadow-lg z-10 border border-gray-100">
+                        <Link
+                          to={`/streaks/${streak.id}`}
+                          className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                        >
+                          <Eye size={16} className="mr-2" />
+                          Ver detalles
+                        </Link>
+                        <Link
+                          to={`/streaks/${streak.id}/edit`}
+                          className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                        >
+                          <Edit size={16} className="mr-2" />
+                          Editar
+                        </Link>
+                        <button 
+                          onClick={() => handleDeleteStreak(streak.id)}
+                          className="flex items-center w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-gray-50"
+                        >
+                          <Trash2 size={16} className="mr-2" />
+                          Eliminar
+                        </button>
+                      </div>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );

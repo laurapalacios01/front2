@@ -18,7 +18,7 @@ export interface User {
 export const userService = {
   getUsers: async () => {
     const response = await api.get<UserResponse>('/users/');
-    return response.data.data;
+    return response.data;
   },
 
   getUserById: async (id: string) => {
@@ -32,16 +32,26 @@ export const userService = {
   },
 
   updateCurrentUser: async (userData: Partial<User>) => {
-    const response = await api.patch<User>('/users/me', userData);
-    return response.data;
+    try {
+      const response = await api.patch<User>('/users/me', userData);
+      return response.data;
+    } catch (error) {
+      console.error('Error updating user:', error);
+      throw error;
+    }
   },
 
   updatePassword: async (currentPassword: string, newPassword: string) => {
-    const response = await api.patch('/users/me/password', {
-      current_password: currentPassword,
-      new_password: newPassword
-    });
-    return response.data;
+    try {
+      const response = await api.patch('/users/me/password', {
+        current_password: currentPassword,
+        new_password: newPassword
+      });
+      return response.data;
+    } catch (error) {
+      console.error('Error updating password:', error);
+      throw error;
+    }
   },
 
   createUser: async (userData: Partial<User>) => {
