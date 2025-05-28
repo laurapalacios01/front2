@@ -1,19 +1,30 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, Filter, UserPlus, Download, ChevronDown, MoreHorizontal, Edit, Trash2, Eye } from 'lucide-react';
+import { Search, Filter, ChevronDown, MoreHorizontal, Eye, Trash2, UserCog } from 'lucide-react';
 import { userService, type User } from '../services/users';
 import { toast } from 'react-hot-toast';
+
+const USERS_PER_PAGE = 15;
 
 const Users: React.FC = () => {
   const [users, setUsers] = useState<User[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
+  const [userTypeFilter, setUserTypeFilter] = useState<'all' | 'admin' | 'common'>('all');
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [currentPage, setCurrentPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
+  const [showMakeAdminModal, setShowMakeAdminModal] = useState(false);
+  const [selectedUser, setSelectedUser] = useState<User | null>(null);
 
   useEffect(() => {
     fetchUsers();
   }, []);
+
+  useEffect(() => {
+    // Reset to first page when filter or search changes
+    setCurrentPage(1);
+  }, [searchTerm, userTypeFilter]);
 
   const fetchUsers = async () => {
     try {
@@ -41,19 +52,68 @@ const Users: React.FC = () => {
     }
   };
 
-  const filteredUsers = users.filter(user => 
-    user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    user.country.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    user.city.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (user.comuna?.toLowerCase() || '').includes(searchTerm.toLowerCase())
-  );
+  const handleMakeAdmin = async () => {
+    if (!selectedUser) return;
+
+    try {
+      await userService.makeAdmin(selectedUser.id);
+      toast.success(`${selectedUser.name} ahora es administrador`);
+      setShowMakeAdminModal(false);
+      setSelectedUser(null);
+      fetchUsers();
+    } catch (error) {
+      console.error('Error making user admin:', error);
+      toast.error('Error al hacer administrador al usuario');
+    }
+  };
+
+  const filteredUsers = users.filter(user => {
+    const matchesSearch = 
+      user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      user.country.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      user.city.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (user.comuna?.toLowerCase() || '').includes(searchTerm.toLowerCase());
+
+    const matchesType = 
+      userTypeFilter === 'all' ||
+      (userTypeFilter === 'admin' && user.is_superuser) ||
+      (userTypeFilter === 'common' && !user.is_superuser);
+
+    return matchesSearch && matchesType;
+  });
+
+  // Pagination calculations
+  const totalPages = Math.ceil(filteredUsers.length / USERS_PER_PAGE);
+  const startIndex = (currentPage - 1) * USERS_PER_PAGE;
+  const endIndex = startIndex + USERS_PER_PAGE;
+  const currentUsers = filteredUsers.slice(startIndex, endIndex);
 
   const toggleDropdown = (userId: string) => {
     if (activeDropdown === userId) {
       setActiveDropdown(null);
     } else {
       setActiveDropdown(userId);
+    }
+  };
+
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('es-ES', {
+      day: '2-digit',
+      month: '2-digit',
+      year: '2-digit'
+    });
+  };
+
+  const getFilterLabel = () => {
+    switch (userTypeFilter) {
+      case 'admin':
+        return 'Administradores';
+      case 'common':
+        return 'Usuarios Comunes';
+      default:
+        return 'Todos';
     }
   };
 
@@ -67,26 +127,9 @@ const Users: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-800 mb-2">Usuarios</h1>
-          <p className="text-gray-600">Gestiona los usuarios de la plataforma</p>
-        </div>
-
-        <div className="flex items-center space-x-3">
-          <button 
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg flex items-center space-x-2 hover:bg-blue-700 transition-colors"
-          >
-            <UserPlus size={18} />
-            <span>Añadir Usuario</span>
-          </button>
-          <button 
-            className="px-4 py-2 bg-white text-gray-700 border border-gray-200 rounded-lg flex items-center space-x-2 hover:bg-gray-50 transition-colors"
-          >
-            <Download size={18} />
-            <span>Exportar</span>
-          </button>
-        </div>
+      <div>
+        <h1 className="text-2xl font-bold text-gray-800 mb-2">Usuarios</h1>
+        <p className="text-gray-600">Gestiona los usuarios de la plataforma</p>
       </div>
 
       <div className="flex flex-col sm:flex-row gap-4 justify-between">
@@ -104,13 +147,24 @@ const Users: React.FC = () => {
         </div>
 
         <div className="flex items-center space-x-3">
-          <button 
-            className="px-4 py-2 bg-white text-gray-700 border border-gray-200 rounded-lg flex items-center space-x-2 hover:bg-gray-50 transition-colors"
-          >
-            <Filter size={18} />
-            <span>Filtros</span>
-            <ChevronDown size={16} />
-          </button>
+          <div className="relative">
+            <button 
+              className="px-4 py-2 bg-white text-gray-700 border border-gray-200 rounded-lg flex items-center space-x-2 hover:bg-gray-50 transition-colors"
+            >
+              <Filter size={18} />
+              <span>{getFilterLabel()}</span>
+              <ChevronDown size={16} />
+            </button>
+            <select
+              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+              value={userTypeFilter}
+              onChange={(e) => setUserTypeFilter(e.target.value as 'all' | 'admin' | 'common')}
+            >
+              <option value="all">Todos</option>
+              <option value="admin">Administradores</option>
+              <option value="common">Usuarios Comunes</option>
+            </select>
+          </div>
         </div>
       </div>
 
@@ -123,13 +177,13 @@ const Users: React.FC = () => {
                   Usuario
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Mail
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Ubicación
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Comuna
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Registro
+                  Tipo de Usuario
                 </th>
                 <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Acciones
@@ -137,7 +191,7 @@ const Users: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200">
-              {filteredUsers.map((user) => (
+              {currentUsers.map((user) => (
                 <tr key={user.id} className="hover:bg-gray-50">
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center">
@@ -146,18 +200,23 @@ const Users: React.FC = () => {
                       </div>
                       <div className="ml-4">
                         <div className="text-sm font-medium text-gray-900">{user.name}</div>
-                        <div className="text-sm text-gray-500">{user.email}</div>
                       </div>
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    {user.email}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     {user.city}, {user.country}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {user.comuna || '-'}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {new Date(user.created_at).toLocaleDateString()}
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                      user.is_superuser 
+                        ? 'bg-purple-100 text-purple-800' 
+                        : 'bg-green-100 text-green-800'
+                    }`}>
+                      {user.is_superuser ? 'Admin' : 'Usuario Común'}
+                    </span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium relative">
                     <button 
@@ -176,10 +235,25 @@ const Users: React.FC = () => {
                           <Eye size={16} className="mr-2" />
                           Ver detalles
                         </Link>
-                        <button className="flex items-center w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
-                          <Edit size={16} className="mr-2" />
-                          Editar
-                        </button>
+                        {!user.is_superuser && (
+                          <button
+                            onClick={() => {
+                              setSelectedUser(user);
+                              setShowMakeAdminModal(true);
+                              setActiveDropdown(null);
+                            }}
+                            className="flex items-center w-full text-left px-4 py-2 text-sm text-blue-600 hover:bg-gray-50"
+                          >
+                            <UserCog size={16} className="mr-2" />
+                            Hacer administrador
+                          </button>
+                        )}
+                        {user.is_superuser && (
+                          <div className="flex items-center px-4 py-2 text-sm text-gray-400">
+                            <UserCog size={16} className="mr-2" />
+                            Es administrador
+                          </div>
+                        )}
                         <button 
                           onClick={() => handleDeleteUser(user.id)}
                           className="flex items-center w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-gray-50"
@@ -199,25 +273,60 @@ const Users: React.FC = () => {
         <div className="px-6 py-4 bg-gray-50 border-t border-gray-200 flex items-center justify-between">
           <div className="hidden sm:block">
             <p className="text-sm text-gray-700">
-              Mostrando <span className="font-medium">1</span> a <span className="font-medium">{filteredUsers.length}</span> de <span className="font-medium">{totalCount}</span> resultados
+              Mostrando <span className="font-medium">{startIndex + 1}</span> a{' '}
+              <span className="font-medium">
+                {Math.min(endIndex, filteredUsers.length)}
+              </span>{' '}
+              de <span className="font-medium">{filteredUsers.length}</span> resultados
             </p>
           </div>
           <div className="flex items-center space-x-2">
             <button 
+              onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+              disabled={currentPage === 1}
               className="px-3 py-1 border border-gray-300 rounded text-sm font-medium text-gray-700 bg-white disabled:bg-gray-100 disabled:text-gray-400"
-              disabled
             >
               Anterior
             </button>
             <button 
+              onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+              disabled={currentPage === totalPages}
               className="px-3 py-1 border border-gray-300 rounded text-sm font-medium text-gray-700 bg-white disabled:bg-gray-100 disabled:text-gray-400"
-              disabled
             >
               Siguiente
             </button>
           </div>
         </div>
       </div>
+
+      {/* Make Admin Modal */}
+      {showMakeAdminModal && selectedUser && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+            <h3 className="text-lg font-semibold text-gray-800 mb-4">Confirmar acción</h3>
+            <p className="text-gray-600 mb-6">
+              ¿Estás seguro de que quieres hacer administrador a <span className="font-semibold">{selectedUser.name}</span>?
+            </p>
+            <div className="flex justify-end space-x-3">
+              <button
+                onClick={() => {
+                  setShowMakeAdminModal(false);
+                  setSelectedUser(null);
+                }}
+                className="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={handleMakeAdmin}
+                className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
+              >
+                Confirmar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
