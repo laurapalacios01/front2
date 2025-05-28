@@ -1,19 +1,41 @@
-// Rename Activities.tsx to Snacks.tsx and update its contents
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, Filter, Plus, Download, ChevronDown, MoreHorizontal, Edit, Trash2, Eye, Clock } from 'lucide-react';
+import { Search, Filter, Plus, ChevronDown, MoreHorizontal, Edit, Trash2, Eye, Clock } from 'lucide-react';
 import { snackService, type Snack } from '../services/snacks';
 import { toast } from 'react-hot-toast';
+
+const SNACKS_PER_PAGE = 15;
+
+const areaOptions = [
+  { value: 'all', label: 'Todas las áreas' },
+  { value: 'yoga', label: 'Yoga' },
+  { value: 'pilates', label: 'Pilates' },
+  { value: 'movilidad', label: 'Movilidad' },
+  { value: 'meditacion', label: 'Meditación' },
+  { value: 'entrenamiento funcional y fuerza', label: 'Entrenamiento funcional y fuerza' },
+  { value: 'imagineria', label: 'Imaginería' },
+  { value: 'alimentacion saludable', label: 'Alimentación saludable' },
+  { value: 'grounding', label: 'Grounding' },
+  { value: 'baile', label: 'Baile' },
+  { value: 'juego', label: 'Juego' }
+];
 
 const Snacks: React.FC = () => {
   const [snacks, setSnacks] = useState<Snack[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
+  const [areaFilter, setAreaFilter] = useState('all');
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [currentPage, setCurrentPage] = useState(1);
 
   useEffect(() => {
     fetchSnacks();
   }, []);
+
+  useEffect(() => {
+    // Reset to first page when filter or search changes
+    setCurrentPage(1);
+  }, [searchTerm, areaFilter]);
 
   const fetchSnacks = async () => {
     try {
@@ -40,11 +62,17 @@ const Snacks: React.FC = () => {
     }
   };
 
-  const filteredSnacks = snacks.filter(snack => 
-    snack.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    snack.area.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    snack.description.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredSnacks = snacks.filter(snack => {
+    const matchesSearch = snack.name.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesArea = areaFilter === 'all' || snack.area === areaFilter;
+    return matchesSearch && matchesArea;
+  });
+
+  // Pagination calculations
+  const totalPages = Math.ceil(filteredSnacks.length / SNACKS_PER_PAGE);
+  const startIndex = (currentPage - 1) * SNACKS_PER_PAGE;
+  const endIndex = startIndex + SNACKS_PER_PAGE;
+  const currentSnacks = filteredSnacks.slice(startIndex, endIndex);
 
   const toggleDropdown = (snackId: string) => {
     if (activeDropdown === snackId) {
@@ -54,18 +82,28 @@ const Snacks: React.FC = () => {
     }
   };
 
-  const getDifficultyColor = (difficulty: string) => {
-    switch (difficulty.toLowerCase()) {
-      case 'very easy':
-        return 'bg-green-100 text-green-800';
-      case 'easy':
+  const getAreaColor = (area: string) => {
+    switch (area) {
+      case 'yoga':
+        return 'bg-purple-100 text-purple-800';
+      case 'pilates':
         return 'bg-blue-100 text-blue-800';
-      case 'medium':
-        return 'bg-yellow-100 text-yellow-800';
-      case 'hard':
+      case 'movilidad':
+        return 'bg-green-100 text-green-800';
+      case 'meditacion':
+        return 'bg-indigo-100 text-indigo-800';
+      case 'entrenamiento funcional y fuerza':
         return 'bg-orange-100 text-orange-800';
-      case 'very hard':
-        return 'bg-red-100 text-red-800';
+      case 'imagineria':
+        return 'bg-pink-100 text-pink-800';
+      case 'alimentacion saludable':
+        return 'bg-emerald-100 text-emerald-800';
+      case 'grounding':
+        return 'bg-amber-100 text-amber-800';
+      case 'baile':
+        return 'bg-rose-100 text-rose-800';
+      case 'juego':
+        return 'bg-cyan-100 text-cyan-800';
       default:
         return 'bg-gray-100 text-gray-800';
     }
@@ -95,12 +133,6 @@ const Snacks: React.FC = () => {
             <Plus size={18} />
             <span>Nuevo Snack</span>
           </Link>
-          <button 
-            className="px-4 py-2 bg-white text-gray-700 border border-gray-200 rounded-lg flex items-center space-x-2 hover:bg-gray-50 transition-colors"
-          >
-            <Download size={18} />
-            <span>Exportar</span>
-          </button>
         </div>
       </div>
 
@@ -119,13 +151,26 @@ const Snacks: React.FC = () => {
         </div>
 
         <div className="flex items-center space-x-3">
-          <button 
-            className="px-4 py-2 bg-white text-gray-700 border border-gray-200 rounded-lg flex items-center space-x-2 hover:bg-gray-50 transition-colors"
-          >
-            <Filter size={18} />
-            <span>Filtros</span>
-            <ChevronDown size={16} />
-          </button>
+          <div className="relative">
+            <button 
+              className="px-4 py-2 bg-white text-gray-700 border border-gray-200 rounded-lg flex items-center space-x-2 hover:bg-gray-50 transition-colors"
+            >
+              <Filter size={18} />
+              <span>{areaOptions.find(option => option.value === areaFilter)?.label}</span>
+              <ChevronDown size={16} />
+            </button>
+            <select
+              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+              value={areaFilter}
+              onChange={(e) => setAreaFilter(e.target.value)}
+            >
+              {areaOptions.map(option => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
       </div>
 
@@ -152,19 +197,18 @@ const Snacks: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200">
-              {filteredSnacks.map((snack) => (
+              {currentSnacks.map((snack) => (
                 <tr key={snack.id} className="hover:bg-gray-50">
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center">
                       <div className="ml-4">
                         <div className="text-sm font-medium text-gray-900">{snack.name}</div>
-                        <div className="text-sm text-gray-500">{snack.description}</div>
                       </div>
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <span className="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">
-                      {snack.area}
+                    <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${getAreaColor(snack.area)}`}>
+                      {areaOptions.find(option => option.value === snack.area)?.label}
                     </span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
@@ -174,7 +218,11 @@ const Snacks: React.FC = () => {
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${getDifficultyColor(snack.difficulty)}`}>
+                    <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                      snack.difficulty === 'muy fácil' ? 'bg-green-100 text-green-800' :
+                      snack.difficulty === 'fácil' ? 'bg-blue-100 text-blue-800' :
+                      'bg-orange-100 text-orange-800'
+                    }`}>
                       {snack.difficulty}
                     </span>
                   </td>
@@ -221,19 +269,25 @@ const Snacks: React.FC = () => {
         <div className="px-6 py-4 bg-gray-50 border-t border-gray-200 flex items-center justify-between">
           <div className="hidden sm:block">
             <p className="text-sm text-gray-700">
-              Mostrando <span className="font-medium">1</span> a <span className="font-medium">{filteredSnacks.length}</span> de <span className="font-medium">{snacks.length}</span> resultados
+              Mostrando <span className="font-medium">{startIndex + 1}</span> a{' '}
+              <span className="font-medium">
+                {Math.min(endIndex, filteredSnacks.length)}
+              </span>{' '}
+              de <span className="font-medium">{filteredSnacks.length}</span> resultados
             </p>
           </div>
           <div className="flex items-center space-x-2">
             <button 
+              onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+              disabled={currentPage === 1}
               className="px-3 py-1 border border-gray-300 rounded text-sm font-medium text-gray-700 bg-white disabled:bg-gray-100 disabled:text-gray-400"
-              disabled
             >
               Anterior
             </button>
             <button 
+              onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+              disabled={currentPage === totalPages}
               className="px-3 py-1 border border-gray-300 rounded text-sm font-medium text-gray-700 bg-white disabled:bg-gray-100 disabled:text-gray-400"
-              disabled
             >
               Siguiente
             </button>

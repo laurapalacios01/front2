@@ -1,18 +1,27 @@
 import api from './api';
 
-interface UserResponse {
-  data: User[];
-  count: number;
-}
-
 export interface User {
   id: string;
   name: string;
+  birthdate: string;
   email: string;
+  phone: string;
   country: string;
   city: string;
-  comuna: string | null;
-  created_at: string;
+  comuna: string;
+  lives_with: string;
+  medications: string;
+  physical_activity: string;
+  activity_freq: string;
+  disease: string;
+  physical_pain: string;
+  vits: number;
+  is_superuser: boolean;
+}
+
+interface UserResponse {
+  data: User[];
+  count: number;
 }
 
 export const userService = {
@@ -54,13 +63,8 @@ export const userService = {
     }
   },
 
-  createUser: async (userData: Partial<User>) => {
-    const response = await api.post<User>('/users', userData);
-    return response.data;
-  },
-
-  updateUser: async (id: string, userData: Partial<User>) => {
-    const response = await api.put<User>(`/users/${id}`, userData);
+  makeAdmin: async (id: string) => {
+    const response = await api.post(`/users/${id}/make-admin`);
     return response.data;
   },
 

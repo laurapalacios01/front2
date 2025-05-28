@@ -19,14 +19,14 @@ const difficultyOptions = [
 const areaOptions = [
   { value: 'yoga', label: 'Yoga' },
   { value: 'pilates', label: 'Pilates' },
-  { value: 'mobility', label: 'Movilidad' },
-  { value: 'meditation', label: 'Meditación' },
-  { value: 'functional', label: 'Entrenamiento funcional y fuerza' },
-  { value: 'imagery', label: 'Visualización' },
-  { value: 'nutrition', label: 'Alimentación saludable' },
+  { value: 'movilidad', label: 'Movilidad' },
+  { value: 'meditacion', label: 'Meditación' },
+  { value: 'entrenamiento funcional y fuerza', label: 'Entrenamiento funcional y fuerza' },
+  { value: 'imagineria', label: 'Imaginería' },
+  { value: 'alimentacion saludable', label: 'Alimentación saludable' },
   { value: 'grounding', label: 'Grounding' },
-  { value: 'dance', label: 'Baile' },
-  { value: 'game', label: 'Juego' }
+  { value: 'baile', label: 'Baile' },
+  { value: 'juego', label: 'Juego' }
 ];
 
 const SnackForm: React.FC<SnackFormProps> = ({ snack, isEditing = false }) => {

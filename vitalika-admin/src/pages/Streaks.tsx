@@ -1,18 +1,26 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, Filter, Plus, Download, ChevronDown, MoreHorizontal, Edit, Trash2, Eye, Flame } from 'lucide-react';
+import { Search, Plus, MoreHorizontal, Edit, Trash2, Eye, Flame, CircleDollarSign } from 'lucide-react';
 import { streakService, type Streak } from '../services/streaks';
 import { toast } from 'react-hot-toast';
+
+const STREAKS_PER_PAGE = 15;
 
 const Streaks: React.FC = () => {
   const [streaks, setStreaks] = useState<Streak[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [currentPage, setCurrentPage] = useState(1);
 
   useEffect(() => {
     fetchStreaks();
   }, []);
+
+  useEffect(() => {
+    // Reset to first page when search changes
+    setCurrentPage(1);
+  }, [searchTerm]);
 
   const fetchStreaks = async () => {
     try {
@@ -43,6 +51,12 @@ const Streaks: React.FC = () => {
     streak.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     streak.description.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  // Pagination calculations
+  const totalPages = Math.ceil(filteredStreaks.length / STREAKS_PER_PAGE);
+  const startIndex = (currentPage - 1) * STREAKS_PER_PAGE;
+  const endIndex = startIndex + STREAKS_PER_PAGE;
+  const currentStreaks = filteredStreaks.slice(startIndex, endIndex);
 
   const toggleDropdown = (streakId: string) => {
     if (activeDropdown === streakId) {
@@ -76,12 +90,6 @@ const Streaks: React.FC = () => {
             <Plus size={18} />
             <span>Nueva Racha</span>
           </Link>
-          <button 
-            className="px-4 py-2 bg-white text-gray-700 border border-gray-200 rounded-lg flex items-center space-x-2 hover:bg-gray-50 transition-colors"
-          >
-            <Download size={18} />
-            <span>Exportar</span>
-          </button>
         </div>
       </div>
 
@@ -97,16 +105,6 @@ const Streaks: React.FC = () => {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
-        </div>
-
-        <div className="flex items-center space-x-3">
-          <button 
-            className="px-4 py-2 bg-white text-gray-700 border border-gray-200 rounded-lg flex items-center space-x-2 hover:bg-gray-50 transition-colors"
-          >
-            <Filter size={18} />
-            <span>Filtros</span>
-            <ChevronDown size={16} />
-          </button>
         </div>
       </div>
 
@@ -130,7 +128,7 @@ const Streaks: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200">
-              {filteredStreaks.map((streak) => (
+              {currentStreaks.map((streak) => (
                 <tr key={streak.id} className="hover:bg-gray-50">
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center">
@@ -147,9 +145,10 @@ const Streaks: React.FC = () => {
                     {streak.duration_min} minutos
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <span className="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
-                      {streak.vits} vits
-                    </span>
+                    <div className="flex items-center text-sm font-medium text-pink-600">
+                      <CircleDollarSign size={16} className="mr-1" />
+                      {streak.vits}
+                    </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium relative">
                     <button 
@@ -189,6 +188,34 @@ const Streaks: React.FC = () => {
               ))}
             </tbody>
           </table>
+        </div>
+        
+        <div className="px-6 py-4 bg-gray-50 border-t border-gray-200 flex items-center justify-between">
+          <div className="hidden sm:block">
+            <p className="text-sm text-gray-700">
+              Mostrando <span className="font-medium">{startIndex + 1}</span> a{' '}
+              <span className="font-medium">
+                {Math.min(endIndex, filteredStreaks.length)}
+              </span>{' '}
+              de <span className="font-medium">{filteredStreaks.length}</span> resultados
+            </p>
+          </div>
+          <div className="flex items-center space-x-2">
+            <button 
+              onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+              disabled={currentPage === 1}
+              className="px-3 py-1 border border-gray-300 rounded text-sm font-medium text-gray-700 bg-white disabled:bg-gray-100 disabled:text-gray-400"
+            >
+              Anterior
+            </button>
+            <button 
+              onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+              disabled={currentPage === totalPages}
+              className="px-3 py-1 border border-gray-300 rounded text-sm font-medium text-gray-700 bg-white disabled:bg-gray-100 disabled:text-gray-400"
+            >
+              Siguiente
+            </button>
+          </div>
         </div>
       </div>
     </div>

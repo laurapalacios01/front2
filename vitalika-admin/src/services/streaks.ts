@@ -26,7 +26,7 @@ export const streakService = {
   },
 
   updateStreak: async (id: string, streakData: Partial<Streak>) => {
-    const response = await api.put<Streak>(`/streaks/${id}`, streakData);
+    const response = await api.patch<Streak>(`/streaks/${id}`, streakData);
     return response.data;
   },
 

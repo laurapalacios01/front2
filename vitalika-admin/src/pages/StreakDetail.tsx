@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, Flame } from 'lucide-react';
+import { ArrowLeft, Flame, Clock, CircleDollarSign } from 'lucide-react';
 import { streakService, type Streak } from '../services/streaks';
 import { toast } from 'react-hot-toast';
 
@@ -25,6 +25,10 @@ const StreakDetail: React.FC = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const getDurationInDays = (minutes: number) => {
+    return Math.ceil(minutes / (24 * 60)); // Convert minutes to days, rounding up
   };
 
   if (loading) {
@@ -64,11 +68,11 @@ const StreakDetail: React.FC = () => {
           <span>Volver a rachas</span>
         </Link>
         
-        <div className="bg-white rounded-xl shadow-sm overflow-hidden" style={{ borderTop: `4px solid ${streak.color}` }}>
+        <div className="bg-white rounded-xl shadow-sm">
           <div className="p-6">
             <div className="flex items-center space-x-4 mb-6">
-              <div className="h-12 w-12 rounded-full flex items-center justify-center" style={{ backgroundColor: `${streak.color}20` }}>
-                <Flame size={24} style={{ color: streak.color }} />
+              <div className="h-12 w-12 rounded-full bg-orange-100 flex items-center justify-center text-orange-600">
+                <Flame size={24} />
               </div>
               <div>
                 <h1 className="text-2xl font-bold text-gray-800">{streak.name}</h1>
@@ -76,25 +80,25 @@ const StreakDetail: React.FC = () => {
               </div>
             </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="bg-gray-50 p-4 rounded-lg">
-                <h3 className="text-sm font-medium text-gray-500 mb-1">Duración</h3>
-                <p className="text-lg font-semibold" style={{ color: streak.color }}>{streak.duration} días</p>
+                <div className="flex items-center space-x-2 mb-2">
+                  <Clock size={18} className="text-blue-600" />
+                  <h3 className="text-sm font-medium text-gray-500">Duración</h3>
+                </div>
+                <p className="text-lg font-semibold text-gray-800">
+                  {getDurationInDays(streak.duration_min)} días
+                </p>
               </div>
               
               <div className="bg-gray-50 p-4 rounded-lg">
-                <h3 className="text-sm font-medium text-gray-500 mb-1">Recompensa</h3>
-                <p className="text-lg font-semibold text-pink-600">{streak.reward} vits</p>
-              </div>
-              
-              <div className="bg-gray-50 p-4 rounded-lg">
-                <h3 className="text-sm font-medium text-gray-500 mb-1">Usuarios Activos</h3>
-                <p className="text-lg font-semibold text-gray-800">{streak.usersActive}</p>
-              </div>
-              
-              <div className="bg-gray-50 p-4 rounded-lg">
-                <h3 className="text-sm font-medium text-gray-500 mb-1">Completadas</h3>
-                <p className="text-lg font-semibold text-gray-800">{streak.usersCompleted}</p>
+                <div className="flex items-center space-x-2 mb-2">
+                  <CircleDollarSign size={18} className="text-pink-600" />
+                  <h3 className="text-sm font-medium text-gray-500">Recompensa</h3>
+                </div>
+                <p className="text-lg font-semibold text-pink-600">
+                  {streak.vits} vits
+                </p>
               </div>
             </div>
           </div>
