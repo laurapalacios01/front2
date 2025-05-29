@@ -1,4 +1,3 @@
-// Rename ActivityDetail.tsx to SnackDetail.tsx and update its contents
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft, Clock, Activity as ActivityIcon, Target } from 'lucide-react';
@@ -26,6 +25,10 @@ const SnackDetail: React.FC = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const getImageUrl = (filename: string) => {
+    return `${import.meta.env.VITE_API_URL}/utils/get-image?filename=${filename}&folder=Snacks-assets`;
   };
 
   if (loading) {
@@ -66,6 +69,19 @@ const SnackDetail: React.FC = () => {
         </Link>
         
         <div className="bg-white rounded-xl shadow-sm">
+          {snack.icon ? (
+            <div className="relative h-64 md:h-96">
+              <img 
+                src={getImageUrl(snack.icon)} 
+                alt={snack.name}
+                className="w-full h-full object-cover rounded-t-xl"
+              />
+            </div>
+          ) : (
+            <div className="p-6 bg-gray-50 text-gray-500 text-center border-b">
+              Este snack no tiene un archivo asociado
+            </div>
+          )}
           <div className="p-6">
             <h1 className="text-2xl font-bold text-gray-800 mb-2">{snack.name}</h1>
             <p className="text-gray-600">{snack.description}</p>

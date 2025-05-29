@@ -8,19 +8,20 @@ const Login: React.FC = () => {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
   const { login } = useAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
+    setError('');
 
     try {
       await login(email, password);
       navigate('/');
-    } catch (error) {
-      // Error is handled in AuthContext
-      console.error('Login error:', error);
+    } catch (error: any) {
+      setError('Correo electrónico o contraseña incorrectos');
     } finally {
       setIsLoading(false);
     }
@@ -34,6 +35,12 @@ const Login: React.FC = () => {
             <h1 className="text-3xl font-bold text-blue-600 mb-2">¡Bienvenido!</h1>
             <p className="text-gray-600">Inicia sesión en el panel de administración</p>
           </div>
+
+          {error && (
+            <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
+              <p className="text-sm text-red-600">{error}</p>
+            </div>
+          )}
 
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="space-y-2">
@@ -105,4 +112,4 @@ const Login: React.FC = () => {
   );
 };
 
-export default Login
+export default Login;

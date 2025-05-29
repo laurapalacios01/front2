@@ -27,8 +27,8 @@ const StreakDetail: React.FC = () => {
     }
   };
 
-  const getDurationInDays = (minutes: number) => {
-    return Math.ceil(minutes / (24 * 60)); // Convert minutes to days, rounding up
+  const getImageUrl = (filename: string) => {
+    return `${import.meta.env.VITE_API_URL}/utils/get-image?filename=${filename}&folder=Streaks-assets`;
   };
 
   if (loading) {
@@ -69,6 +69,19 @@ const StreakDetail: React.FC = () => {
         </Link>
         
         <div className="bg-white rounded-xl shadow-sm">
+          {streak.icon ? (
+            <div className="relative h-64 md:h-96">
+              <img 
+                src={getImageUrl(streak.icon)} 
+                alt={streak.name}
+                className="w-full h-full object-cover rounded-t-xl"
+              />
+            </div>
+          ) : (
+            <div className="p-6 bg-gray-50 text-gray-500 text-center border-b">
+              Esta racha no tiene un archivo asociado
+            </div>
+          )}
           <div className="p-6">
             <div className="flex items-center space-x-4 mb-6">
               <div className="h-12 w-12 rounded-full bg-orange-100 flex items-center justify-center text-orange-600">
@@ -87,7 +100,7 @@ const StreakDetail: React.FC = () => {
                   <h3 className="text-sm font-medium text-gray-500">Duración</h3>
                 </div>
                 <p className="text-lg font-semibold text-gray-800">
-                  {getDurationInDays(streak.duration_min)} días
+                  {streak.duration_min} días
                 </p>
               </div>
               

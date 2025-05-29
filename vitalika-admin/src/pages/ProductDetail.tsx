@@ -27,6 +27,10 @@ const ProductDetail: React.FC = () => {
     }
   };
 
+  const getImageUrl = (filename: string) => {
+    return `${import.meta.env.VITE_API_URL}/utils/get-image?filename=${filename}&folder=Rewards-assets`;
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -65,13 +69,25 @@ const ProductDetail: React.FC = () => {
         </Link>
         
         <div className="bg-white rounded-xl shadow-sm overflow-hidden">
-          {product.image_url && (
+          {product.icon ? (
+            <div className="relative h-64 md:h-96">
+              <img 
+                src={getImageUrl(product.icon)} 
+                alt={product.name}
+                className="w-full h-full object-cover"
+              />
+            </div>
+          ) : product.image_url ? (
             <div className="relative h-64 md:h-96">
               <img 
                 src={product.image_url} 
                 alt={product.name}
                 className="w-full h-full object-cover"
               />
+            </div>
+          ) : (
+            <div className="p-6 bg-gray-50 text-gray-500 text-center border-b">
+              Esta recompensa no tiene un archivo asociado
             </div>
           )}
           

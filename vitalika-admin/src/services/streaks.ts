@@ -20,13 +20,21 @@ export const streakService = {
     return response.data;
   },
 
-  createStreak: async (streakData: Omit<Streak, 'id'>) => {
-    const response = await api.post<Streak>('/streaks/', streakData);
+  createStreak: async (streakData: FormData) => {
+    const response = await api.post<Streak>('/streaks/', streakData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
     return response.data;
   },
 
-  updateStreak: async (id: string, streakData: Partial<Streak>) => {
-    const response = await api.patch<Streak>(`/streaks/${id}`, streakData);
+  updateStreak: async (id: string, streakData: FormData) => {
+    const response = await api.patch<Streak>(`/streaks/${id}`, streakData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
     return response.data;
   },
 
