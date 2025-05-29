@@ -21,13 +21,21 @@ export const snackService = {
     return response.data;
   },
 
-  createSnack: async (snackData: Partial<Snack>) => {
-    const response = await api.post<Snack>('/snacks/', snackData);
+  createSnack: async (snackData: FormData) => {
+    const response = await api.post<Snack>('/snacks/', snackData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
     return response.data;
   },
 
-  updateSnack: async (id: string, snackData: Partial<Snack>) => {
-    const response = await api.patch<Snack>(`/snacks/${id}`, snackData);
+  updateSnack: async (id: string, snackData: FormData) => {
+    const response = await api.patch<Snack>(`/snacks/${id}`, snackData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
     return response.data;
   },
 

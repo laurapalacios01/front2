@@ -21,13 +21,21 @@ export const storeService = {
     return response.data;
   },
 
-  createProduct: async (productData: Omit<Product, 'id'>) => {
-    const response = await api.post<Product>('/rewards/', productData);
+  createProduct: async (productData: FormData) => {
+    const response = await api.post<Product>('/rewards/', productData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
     return response.data;
   },
 
-  updateProduct: async (id: string, productData: Partial<Product>) => {
-    const response = await api.patch<Product>(`/rewards/${id}`, productData);
+  updateProduct: async (id: string, productData: FormData) => {
+    const response = await api.patch<Product>(`/rewards/${id}`, productData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
     return response.data;
   },
 

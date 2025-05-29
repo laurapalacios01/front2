@@ -142,7 +142,7 @@ const Streaks: React.FC = () => {
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {streak.duration_min} minutos
+                    {streak.duration_min} días
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center text-sm font-medium text-pink-600">
