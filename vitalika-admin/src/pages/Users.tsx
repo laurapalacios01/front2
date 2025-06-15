@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, Filter, ChevronDown, MoreHorizontal, Eye, Trash2, UserCog } from 'lucide-react';
+import { Search, Filter, ChevronDown, MoreHorizontal, Eye, UserX, UserCog } from 'lucide-react';
 import { userService, type User } from '../services/users';
 import { toast } from 'react-hot-toast';
 
@@ -15,6 +15,7 @@ const Users: React.FC = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
   const [showMakeAdminModal, setShowMakeAdminModal] = useState(false);
+  const [showBanModal, setShowBanModal] = useState(false);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
 
   useEffect(() => {
@@ -39,16 +40,18 @@ const Users: React.FC = () => {
     }
   };
 
-  const handleDeleteUser = async (id: string) => {
-    if (window.confirm('¿Estás seguro de que quieres eliminar este usuario?')) {
-      try {
-        await userService.deleteUser(id);
-        toast.success('Usuario eliminado exitosamente');
-        fetchUsers();
-      } catch (error) {
-        console.error('Error deleting user:', error);
-        toast.error('Error al eliminar el usuario');
-      }
+  const handleBanUser = async () => {
+    if (!selectedUser) return;
+
+    try {
+      await userService.banUser(selectedUser.id);
+      toast.success(`${selectedUser.name} ha sido baneado exitosamente`);
+      setShowBanModal(false);
+      setSelectedUser(null);
+      fetchUsers();
+    } catch (error) {
+      console.error('Error banning user:', error);
+      toast.error('Error al banear el usuario');
     }
   };
 
@@ -255,11 +258,15 @@ const Users: React.FC = () => {
                           </div>
                         )}
                         <button 
-                          onClick={() => handleDeleteUser(user.id)}
+                          onClick={() => {
+                            setSelectedUser(user);
+                            setShowBanModal(true);
+                            setActiveDropdown(null);
+                          }}
                           className="flex items-center w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-gray-50"
                         >
-                          <Trash2 size={16} className="mr-2" />
-                          Eliminar
+                          <UserX size={16} className="mr-2" />
+                          Banear usuario
                         </button>
                       </div>
                     )}
@@ -322,6 +329,42 @@ const Users: React.FC = () => {
                 className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
               >
                 Confirmar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Ban User Modal */}
+      {showBanModal && selectedUser && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+            <div className="flex items-center space-x-3 mb-4">
+              <div className="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center">
+                <UserX className="w-5 h-5 text-red-600" />
+              </div>
+              <h3 className="text-lg font-semibold text-gray-800">Banear Usuario</h3>
+            </div>
+            <p className="text-gray-600 mb-6">
+              ¿Estás seguro de que quieres banear a <span className="font-semibold">{selectedUser.name}</span>? 
+              Esta acción desactivará su cuenta y no podrá acceder a la plataforma.
+            </p>
+            <div className="flex justify-end space-x-3">
+              <button
+                onClick={() => {
+                  setShowBanModal(false);
+                  setSelectedUser(null);
+                }}
+                className="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={handleBanUser}
+                className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 flex items-center space-x-2"
+              >
+                <UserX size={16} />
+                <span>Banear Usuario</span>
               </button>
             </div>
           </div>

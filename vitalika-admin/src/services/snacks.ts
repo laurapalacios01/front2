@@ -8,6 +8,7 @@ export interface Snack {
   icon: string | null;
   duration_min: number;
   area: string;
+  avg_rating: number;
 }
 
 export const snackService = {

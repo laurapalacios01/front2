@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Search, Filter, Plus, ChevronDown, MoreHorizontal, Edit, Trash2, Eye, Clock } from 'lucide-react';
 import { snackService, type Snack } from '../services/snacks';
 import { toast } from 'react-hot-toast';
+import StarRating from '../components/StarRating';
 
 const SNACKS_PER_PAGE = 15;
 
@@ -109,6 +110,13 @@ const Snacks: React.FC = () => {
     }
   };
 
+  const formatDuration = (duration: number) => {
+    if (duration === 0) {
+      return 'No tiene';
+    }
+    return `${duration} min`;
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -191,6 +199,9 @@ const Snacks: React.FC = () => {
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Dificultad
                 </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Valoración
+                </th>
                 <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Acciones
                 </th>
@@ -214,17 +225,25 @@ const Snacks: React.FC = () => {
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center text-sm text-gray-500">
                       <Clock size={16} className="mr-1" />
-                      {snack.duration_min} min
+                      {formatDuration(snack.duration_min)}
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
                       snack.difficulty === 'muy fácil' ? 'bg-green-100 text-green-800' :
                       snack.difficulty === 'fácil' ? 'bg-blue-100 text-blue-800' :
-                      'bg-orange-100 text-orange-800'
+                      snack.difficulty === 'intermedio' ? 'bg-orange-100 text-orange-800' :
+                      'bg-gray-100 text-gray-800'
                     }`}>
                       {snack.difficulty}
                     </span>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <StarRating 
+                      rating={snack.avg_rating || 0} 
+                      size={16} 
+                      showValue={true}
+                    />
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium relative">
                     <button 

@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { authService } from '../services/auth';
 import { userService } from '../services/users';
 import { toast } from 'react-hot-toast';
@@ -35,6 +36,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const location = useLocation();
 
   const fetchUserData = async () => {
     try {
@@ -52,14 +54,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     const initializeAuth = async () => {
       const token = localStorage.getItem('token');
-      if (token) {
+      
+      // If user is on login page and has a token, clear it without making API call
+      if (token && location.pathname === '/login') {
+        localStorage.removeItem('token');
+        setIsAuthenticated(false);
+        setUser(null);
+      } else if (token) {
         await fetchUserData();
       }
+      
       setLoading(false);
     };
 
     initializeAuth();
-  }, []);
+  }, [location.pathname]);
 
   const login = async (username: string, password: string) => {
     localStorage.removeItem('token'); // Clear any existing token before login

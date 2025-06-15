@@ -68,7 +68,8 @@ export const userService = {
     return response.data;
   },
 
-  deleteUser: async (id: string) => {
-    await api.delete(`/users/${id}`);
+  banUser: async (id: string) => {
+    const response = await api.patch(`/users/${id}/deactivate`);
+    return response.data;
   },
 };
