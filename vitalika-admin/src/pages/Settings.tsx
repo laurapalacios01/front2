@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { userService } from '../services/users';
 import { toast } from 'react-hot-toast';
-import { User, Mail, MapPin, Lock, Eye, EyeOff, Save, X } from 'lucide-react';
+import { User, Mail, MapPin, Lock, Eye, EyeOff, Save, X, Settings as SettingsIcon, Shield } from 'lucide-react';
 
 const Settings: React.FC = () => {
   const [user, setUser] = useState<any>(null);
@@ -10,6 +10,8 @@ const Settings: React.FC = () => {
   const [changingPassword, setChangingPassword] = useState(false);
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [savingPassword, setSavingPassword] = useState(false);
   
   const [formData, setFormData] = useState({
     name: '',
@@ -50,6 +52,7 @@ const Settings: React.FC = () => {
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSavingProfile(true);
     try {
       await userService.updateCurrentUser(formData);
       toast.success('Perfil actualizado exitosamente');
@@ -58,6 +61,8 @@ const Settings: React.FC = () => {
     } catch (error) {
       console.error('Error updating profile:', error);
       toast.error('Error al actualizar el perfil');
+    } finally {
+      setSavingProfile(false);
     }
   };
 
@@ -69,6 +74,7 @@ const Settings: React.FC = () => {
       return;
     }
 
+    setSavingPassword(true);
     try {
       await userService.updatePassword(
         passwordData.currentPassword,
@@ -84,6 +90,8 @@ const Settings: React.FC = () => {
     } catch (error) {
       console.error('Error updating password:', error);
       toast.error('Error al actualizar la contraseña');
+    } finally {
+      setSavingPassword(false);
     }
   };
 
@@ -96,20 +104,34 @@ const Settings: React.FC = () => {
   }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-800 mb-2">Configuración</h1>
-        <p className="text-gray-600">Administra tu perfil y preferencias</p>
+    <div className="max-w-4xl mx-auto space-y-8">
+      {/* Header Section */}
+      <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-2xl p-6 border border-blue-100">
+        <div className="flex items-center space-x-4">
+          <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">
+            <SettingsIcon className="w-6 h-6 text-blue-600" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold text-gray-800">Configuración</h1>
+            <p className="text-gray-600">Administra tu perfil y preferencias</p>
+          </div>
+        </div>
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm overflow-hidden">
-        <div className="p-6 border-b border-gray-100">
+      {/* Profile Information Card */}
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+        <div className="p-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-blue-50">
           <div className="flex justify-between items-center">
-            <h2 className="text-lg font-semibold text-gray-800">Información Personal</h2>
+            <div className="flex items-center space-x-4">
+              <div className="w-10 h-10 bg-blue-100 rounded-xl flex items-center justify-center">
+                <User className="w-5 h-5 text-blue-600" />
+              </div>
+              <h2 className="text-lg font-semibold text-gray-800">Información Personal</h2>
+            </div>
             {!editing && (
               <button
                 onClick={() => setEditing(true)}
-                className="px-4 py-2 text-sm font-medium text-blue-600 hover:text-blue-700"
+                className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors duration-200 shadow-sm"
               >
                 Editar perfil
               </button>
@@ -121,10 +143,10 @@ const Settings: React.FC = () => {
           <form onSubmit={handleUpdateProfile} className="p-6 space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
-                <label htmlFor="name" className="block text-sm font-medium text-gray-700">
+                <label htmlFor="name" className="block text-sm font-semibold text-gray-700 mb-2">
                   Nombre completo
                 </label>
-                <div className="mt-1 relative">
+                <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                     <User size={18} className="text-gray-400" />
                   </div>
@@ -133,17 +155,18 @@ const Settings: React.FC = () => {
                     id="name"
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="pl-10 block w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:ring-blue-500"
+                    className="pl-10 w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-50 transition-all duration-200 bg-gray-50 focus:bg-white"
+                    placeholder="Tu nombre completo"
                     required
                   />
                 </div>
               </div>
 
               <div>
-                <label htmlFor="email" className="block text-sm font-medium text-gray-700">
+                <label htmlFor="email" className="block text-sm font-semibold text-gray-700 mb-2">
                   Correo electrónico
                 </label>
-                <div className="mt-1 relative">
+                <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                     <Mail size={18} className="text-gray-400" />
                   </div>
@@ -152,17 +175,18 @@ const Settings: React.FC = () => {
                     id="email"
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className="pl-10 block w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:ring-blue-500"
+                    className="pl-10 w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-50 transition-all duration-200 bg-gray-50 focus:bg-white"
+                    placeholder="tu@correo.com"
                     required
                   />
                 </div>
               </div>
 
               <div>
-                <label htmlFor="country" className="block text-sm font-medium text-gray-700">
+                <label htmlFor="country" className="block text-sm font-semibold text-gray-700 mb-2">
                   País
                 </label>
-                <div className="mt-1 relative">
+                <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                     <MapPin size={18} className="text-gray-400" />
                   </div>
@@ -171,13 +195,14 @@ const Settings: React.FC = () => {
                     id="country"
                     value={formData.country}
                     onChange={(e) => setFormData({ ...formData, country: e.target.value })}
-                    className="pl-10 block w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:ring-blue-500"
+                    className="pl-10 w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-50 transition-all duration-200 bg-gray-50 focus:bg-white"
+                    placeholder="Tu país"
                   />
                 </div>
               </div>
 
               <div>
-                <label htmlFor="city" className="block text-sm font-medium text-gray-700">
+                <label htmlFor="city" className="block text-sm font-semibold text-gray-700 mb-2">
                   Ciudad
                 </label>
                 <input
@@ -185,12 +210,13 @@ const Settings: React.FC = () => {
                   id="city"
                   value={formData.city}
                   onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                  className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:ring-blue-500"
+                  className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-50 transition-all duration-200 bg-gray-50 focus:bg-white"
+                  placeholder="Tu ciudad"
                 />
               </div>
 
-              <div>
-                <label htmlFor="comuna" className="block text-sm font-medium text-gray-700">
+              <div className="md:col-span-2">
+                <label htmlFor="comuna" className="block text-sm font-semibold text-gray-700 mb-2">
                   Comuna
                 </label>
                 <input
@@ -198,64 +224,83 @@ const Settings: React.FC = () => {
                   id="comuna"
                   value={formData.comuna}
                   onChange={(e) => setFormData({ ...formData, comuna: e.target.value })}
-                  className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:ring-blue-500"
+                  className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-50 transition-all duration-200 bg-gray-50 focus:bg-white"
+                  placeholder="Tu comuna"
                 />
               </div>
             </div>
 
-            <div className="flex justify-end space-x-3">
+            <div className="flex justify-end space-x-4 pt-6 border-t border-gray-100">
               <button
                 type="button"
                 onClick={() => setEditing(false)}
-                className="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50"
+                className="px-6 py-3 border-2 border-gray-200 rounded-xl text-gray-700 font-medium hover:bg-gray-50 hover:border-gray-300 transition-all duration-200"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 flex items-center space-x-2"
+                disabled={savingProfile}
+                className={`px-6 py-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white font-medium rounded-xl hover:from-blue-700 hover:to-blue-800 transition-all duration-200 shadow-lg hover:shadow-xl flex items-center space-x-2 ${
+                  savingProfile ? "opacity-50 cursor-not-allowed" : ""
+                }`}
               >
-                <Save size={18} />
-                <span>Guardar cambios</span>
+                {savingProfile ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                    <span>Guardando...</span>
+                  </>
+                ) : (
+                  <>
+                    <Save size={18} />
+                    <span>Guardar cambios</span>
+                  </>
+                )}
               </button>
             </div>
           </form>
         ) : (
           <div className="p-6 space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <p className="text-sm text-gray-500">Nombre completo</p>
-                <p className="mt-1 font-medium text-gray-800">{user.name}</p>
+              <div className="bg-gray-50 p-4 rounded-xl">
+                <p className="text-sm font-medium text-gray-500 mb-1">Nombre completo</p>
+                <p className="text-lg font-semibold text-gray-800">{user.name}</p>
               </div>
-              <div>
-                <p className="text-sm text-gray-500">Correo electrónico</p>
-                <p className="mt-1 font-medium text-gray-800">{user.email}</p>
+              <div className="bg-gray-50 p-4 rounded-xl">
+                <p className="text-sm font-medium text-gray-500 mb-1">Correo electrónico</p>
+                <p className="text-lg font-semibold text-gray-800">{user.email}</p>
               </div>
-              <div>
-                <p className="text-sm text-gray-500">País</p>
-                <p className="mt-1 font-medium text-gray-800">{user.country || '-'}</p>
+              <div className="bg-gray-50 p-4 rounded-xl">
+                <p className="text-sm font-medium text-gray-500 mb-1">País</p>
+                <p className="text-lg font-semibold text-gray-800">{user.country || '-'}</p>
               </div>
-              <div>
-                <p className="text-sm text-gray-500">Ciudad</p>
-                <p className="mt-1 font-medium text-gray-800">{user.city || '-'}</p>
+              <div className="bg-gray-50 p-4 rounded-xl">
+                <p className="text-sm font-medium text-gray-500 mb-1">Ciudad</p>
+                <p className="text-lg font-semibold text-gray-800">{user.city || '-'}</p>
               </div>
-              <div>
-                <p className="text-sm text-gray-500">Comuna</p>
-                <p className="mt-1 font-medium text-gray-800">{user.comuna || '-'}</p>
+              <div className="md:col-span-2 bg-gray-50 p-4 rounded-xl">
+                <p className="text-sm font-medium text-gray-500 mb-1">Comuna</p>
+                <p className="text-lg font-semibold text-gray-800">{user.comuna || '-'}</p>
               </div>
             </div>
           </div>
         )}
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm overflow-hidden">
-        <div className="p-6 border-b border-gray-100">
+      {/* Security Card */}
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+        <div className="p-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-red-50">
           <div className="flex justify-between items-center">
-            <h2 className="text-lg font-semibold text-gray-800">Seguridad</h2>
+            <div className="flex items-center space-x-4">
+              <div className="w-10 h-10 bg-red-100 rounded-xl flex items-center justify-center">
+                <Shield className="w-5 h-5 text-red-600" />
+              </div>
+              <h2 className="text-lg font-semibold text-gray-800">Seguridad</h2>
+            </div>
             {!changingPassword && (
               <button
                 onClick={() => setChangingPassword(true)}
-                className="px-4 py-2 text-sm font-medium text-blue-600 hover:text-blue-700"
+                className="px-4 py-2 bg-red-600 text-white rounded-lg text-sm font-medium hover:bg-red-700 transition-colors duration-200 shadow-sm"
               >
                 Cambiar contraseña
               </button>
@@ -263,14 +308,14 @@ const Settings: React.FC = () => {
           </div>
         </div>
 
-        {changingPassword && (
+        {changingPassword ? (
           <form onSubmit={handleUpdatePassword} className="p-6 space-y-6">
             <div className="space-y-4 max-w-md">
               <div>
-                <label htmlFor="currentPassword" className="block text-sm font-medium text-gray-700">
+                <label htmlFor="currentPassword" className="block text-sm font-semibold text-gray-700 mb-2">
                   Contraseña actual
                 </label>
-                <div className="mt-1 relative">
+                <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                     <Lock size={18} className="text-gray-400" />
                   </div>
@@ -279,28 +324,25 @@ const Settings: React.FC = () => {
                     id="currentPassword"
                     value={passwordData.currentPassword}
                     onChange={(e) => setPasswordData({ ...passwordData, currentPassword: e.target.value })}
-                    className="pl-10 pr-10 block w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:ring-blue-500"
+                    className="pl-10 pr-10 w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-red-500 focus:ring-4 focus:ring-red-50 transition-all duration-200 bg-gray-50 focus:bg-white"
+                    placeholder="Tu contraseña actual"
                     required
                   />
                   <button
                     type="button"
-                    className="absolute inset-y-0 right-0 pr-3 flex items-center"
+                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"
                     onClick={() => setShowCurrentPassword(!showCurrentPassword)}
                   >
-                    {showCurrentPassword ? (
-                      <EyeOff size={18} className="text-gray-400" />
-                    ) : (
-                      <Eye size={18} className="text-gray-400" />
-                    )}
+                    {showCurrentPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                   </button>
                 </div>
               </div>
 
               <div>
-                <label htmlFor="newPassword" className="block text-sm font-medium text-gray-700">
+                <label htmlFor="newPassword" className="block text-sm font-semibold text-gray-700 mb-2">
                   Nueva contraseña
                 </label>
-                <div className="mt-1 relative">
+                <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                     <Lock size={18} className="text-gray-400" />
                   </div>
@@ -309,28 +351,25 @@ const Settings: React.FC = () => {
                     id="newPassword"
                     value={passwordData.newPassword}
                     onChange={(e) => setPasswordData({ ...passwordData, newPassword: e.target.value })}
-                    className="pl-10 pr-10 block w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:ring-blue-500"
+                    className="pl-10 pr-10 w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-red-500 focus:ring-4 focus:ring-red-50 transition-all duration-200 bg-gray-50 focus:bg-white"
+                    placeholder="Tu nueva contraseña"
                     required
                   />
                   <button
                     type="button"
-                    className="absolute inset-y-0 right-0 pr-3 flex items-center"
+                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"
                     onClick={() => setShowNewPassword(!showNewPassword)}
                   >
-                    {showNewPassword ? (
-                      <EyeOff size={18} className="text-gray-400" />
-                    ) : (
-                      <Eye size={18} className="text-gray-400" />
-                    )}
+                    {showNewPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                   </button>
                 </div>
               </div>
 
               <div>
-                <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700">
+                <label htmlFor="confirmPassword" className="block text-sm font-semibold text-gray-700 mb-2">
                   Confirmar nueva contraseña
                 </label>
-                <div className="mt-1 relative">
+                <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                     <Lock size={18} className="text-gray-400" />
                   </div>
@@ -339,14 +378,15 @@ const Settings: React.FC = () => {
                     id="confirmPassword"
                     value={passwordData.confirmPassword}
                     onChange={(e) => setPasswordData({ ...passwordData, confirmPassword: e.target.value })}
-                    className="pl-10 pr-10 block w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:ring-blue-500"
+                    className="pl-10 w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-red-500 focus:ring-4 focus:ring-red-50 transition-all duration-200 bg-gray-50 focus:bg-white"
+                    placeholder="Confirma tu nueva contraseña"
                     required
                   />
                 </div>
               </div>
             </div>
 
-            <div className="flex justify-end space-x-3">
+            <div className="flex justify-end space-x-4 pt-6 border-t border-gray-100">
               <button
                 type="button"
                 onClick={() => {
@@ -357,21 +397,33 @@ const Settings: React.FC = () => {
                     confirmPassword: ''
                   });
                 }}
-                className="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 flex items-center space-x-2"
+                className="px-6 py-3 border-2 border-gray-200 rounded-xl text-gray-700 font-medium hover:bg-gray-50 hover:border-gray-300 transition-all duration-200 flex items-center space-x-2"
               >
                 <X size={18} />
                 <span>Cancelar</span>
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 flex items-center space-x-2"
+                disabled={savingPassword}
+                className={`px-6 py-3 bg-gradient-to-r from-red-600 to-red-700 text-white font-medium rounded-xl hover:from-red-700 hover:to-red-800 transition-all duration-200 shadow-lg hover:shadow-xl flex items-center space-x-2 ${
+                  savingPassword ? "opacity-50 cursor-not-allowed" : ""
+                }`}
               >
-                <Save size={18} />
-                <span>Actualizar contraseña</span>
+                {savingPassword ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                    <span>Actualizando...</span>
+                  </>
+                ) : (
+                  <>
+                    <Save size={18} />
+                    <span>Actualizar contraseña</span>
+                  </>
+                )}
               </button>
             </div>
           </form>
-        )}
+        ) : null}
       </div>
     </div>
   );

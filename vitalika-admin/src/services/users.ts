@@ -17,6 +17,7 @@ export interface User {
   physical_pain: string;
   vits: number;
   is_superuser: boolean;
+  is_active: boolean;
 }
 
 interface UserResponse {
@@ -68,7 +69,13 @@ export const userService = {
     return response.data;
   },
 
-  deleteUser: async (id: string) => {
-    await api.delete(`/users/${id}`);
+  banUser: async (id: string) => {
+    const response = await api.patch(`/users/${id}/deactivate`);
+    return response.data;
+  },
+
+  activateUser: async (id: string) => {
+    const response = await api.patch(`/users/${id}/activate`);
+    return response.data;
   },
 };
