@@ -9,12 +9,14 @@ export interface Snack {
   duration_min: number;
   area: string;
   avg_rating: number;
+  is_active: boolean;
 }
 
 export const snackService = {
   getSnacks: async () => {
     const response = await api.get<Snack[]>('/snacks/');
-    return response.data;
+    // Filter to only show active snacks (soft delete implementation)
+    return response.data.filter(snack => snack.is_active);
   },
 
   getSnackById: async (id: string) => {

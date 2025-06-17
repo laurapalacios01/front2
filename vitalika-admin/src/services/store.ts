@@ -8,12 +8,14 @@ export interface Product {
   description: string;
   image_url?: string | null;
   icon?: string | null;
+  is_active: boolean;
 }
 
 export const storeService = {
   getProducts: async () => {
     const response = await api.get<Product[]>('/rewards/');
-    return response.data;
+    // Filter to only show active products (soft delete implementation)
+    return response.data.filter(product => product.is_active);
   },
 
   getProductById: async (id: string) => {

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, Filter, ChevronDown, MoreHorizontal, Eye, UserX, UserCog } from 'lucide-react';
+import { Search, Filter, ChevronDown, MoreHorizontal, Eye, UserX, UserCog, UserCheck } from 'lucide-react';
 import { userService, type User } from '../services/users';
 import { toast } from 'react-hot-toast';
 
@@ -10,12 +10,14 @@ const Users: React.FC = () => {
   const [users, setUsers] = useState<User[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [userTypeFilter, setUserTypeFilter] = useState<'all' | 'admin' | 'common'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'banned'>('all');
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
   const [showMakeAdminModal, setShowMakeAdminModal] = useState(false);
   const [showBanModal, setShowBanModal] = useState(false);
+  const [showActivateModal, setShowActivateModal] = useState(false);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
 
   useEffect(() => {
@@ -25,7 +27,7 @@ const Users: React.FC = () => {
   useEffect(() => {
     // Reset to first page when filter or search changes
     setCurrentPage(1);
-  }, [searchTerm, userTypeFilter]);
+  }, [searchTerm, userTypeFilter, statusFilter]);
 
   const fetchUsers = async () => {
     try {
@@ -52,6 +54,21 @@ const Users: React.FC = () => {
     } catch (error) {
       console.error('Error banning user:', error);
       toast.error('Error al banear el usuario');
+    }
+  };
+
+  const handleActivateUser = async () => {
+    if (!selectedUser) return;
+
+    try {
+      await userService.activateUser(selectedUser.id);
+      toast.success(`${selectedUser.name} ha sido activado exitosamente`);
+      setShowActivateModal(false);
+      setSelectedUser(null);
+      fetchUsers();
+    } catch (error) {
+      console.error('Error activating user:', error);
+      toast.error('Error al activar el usuario');
     }
   };
 
@@ -83,7 +100,12 @@ const Users: React.FC = () => {
       (userTypeFilter === 'admin' && user.is_superuser) ||
       (userTypeFilter === 'common' && !user.is_superuser);
 
-    return matchesSearch && matchesType;
+    const matchesStatus = 
+      statusFilter === 'all' ||
+      (statusFilter === 'active' && user.is_active) ||
+      (statusFilter === 'banned' && !user.is_active);
+
+    return matchesSearch && matchesType && matchesStatus;
   });
 
   // Pagination calculations
@@ -109,14 +131,25 @@ const Users: React.FC = () => {
     });
   };
 
-  const getFilterLabel = () => {
+  const getTypeFilterLabel = () => {
     switch (userTypeFilter) {
       case 'admin':
         return 'Administradores';
       case 'common':
         return 'Usuarios Comunes';
       default:
-        return 'Todos';
+        return 'Todos los tipos';
+    }
+  };
+
+  const getStatusFilterLabel = () => {
+    switch (statusFilter) {
+      case 'active':
+        return 'Usuarios Activos';
+      case 'banned':
+        return 'Usuarios Baneados';
+      default:
+        return 'Todos los estados';
     }
   };
 
@@ -150,12 +183,13 @@ const Users: React.FC = () => {
         </div>
 
         <div className="flex items-center space-x-3">
+          {/* User Type Filter */}
           <div className="relative">
             <button 
               className="px-4 py-2 bg-white text-gray-700 border border-gray-200 rounded-lg flex items-center space-x-2 hover:bg-gray-50 transition-colors"
             >
               <Filter size={18} />
-              <span>{getFilterLabel()}</span>
+              <span>{getTypeFilterLabel()}</span>
               <ChevronDown size={16} />
             </button>
             <select
@@ -163,9 +197,29 @@ const Users: React.FC = () => {
               value={userTypeFilter}
               onChange={(e) => setUserTypeFilter(e.target.value as 'all' | 'admin' | 'common')}
             >
-              <option value="all">Todos</option>
+              <option value="all">Todos los tipos</option>
               <option value="admin">Administradores</option>
               <option value="common">Usuarios Comunes</option>
+            </select>
+          </div>
+
+          {/* Status Filter */}
+          <div className="relative">
+            <button 
+              className="px-4 py-2 bg-white text-gray-700 border border-gray-200 rounded-lg flex items-center space-x-2 hover:bg-gray-50 transition-colors"
+            >
+              <UserCheck size={18} />
+              <span>{getStatusFilterLabel()}</span>
+              <ChevronDown size={16} />
+            </button>
+            <select
+              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as 'all' | 'active' | 'banned')}
+            >
+              <option value="all">Todos los estados</option>
+              <option value="active">Usuarios Activos</option>
+              <option value="banned">Usuarios Baneados</option>
             </select>
           </div>
         </div>
@@ -187,6 +241,9 @@ const Users: React.FC = () => {
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Tipo de Usuario
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Estado
                 </th>
                 <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Acciones
@@ -216,9 +273,18 @@ const Users: React.FC = () => {
                     <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
                       user.is_superuser 
                         ? 'bg-purple-100 text-purple-800' 
-                        : 'bg-green-100 text-green-800'
+                        : 'bg-yellow-100 text-yellow-800'
                     }`}>
                       {user.is_superuser ? 'Admin' : 'Usuario Común'}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                      user.is_active 
+                        ? 'bg-emerald-100 text-emerald-800' 
+                        : 'bg-red-100 text-red-800'
+                    }`}>
+                      {user.is_active ? 'Activo' : 'Baneado'}
                     </span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium relative">
@@ -238,7 +304,9 @@ const Users: React.FC = () => {
                           <Eye size={16} className="mr-2" />
                           Ver detalles
                         </Link>
-                        {!user.is_superuser && (
+                        
+                        {/* Make Admin Option - Only show for active, non-admin users */}
+                        {!user.is_superuser && user.is_active && (
                           <button
                             onClick={() => {
                               setSelectedUser(user);
@@ -251,23 +319,49 @@ const Users: React.FC = () => {
                             Hacer administrador
                           </button>
                         )}
+                        
+                        {/* Admin Status Display - Show for existing admins */}
                         {user.is_superuser && (
                           <div className="flex items-center px-4 py-2 text-sm text-gray-400">
                             <UserCog size={16} className="mr-2" />
                             Es administrador
                           </div>
                         )}
-                        <button 
-                          onClick={() => {
-                            setSelectedUser(user);
-                            setShowBanModal(true);
-                            setActiveDropdown(null);
-                          }}
-                          className="flex items-center w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-gray-50"
-                        >
-                          <UserX size={16} className="mr-2" />
-                          Banear usuario
-                        </button>
+                        
+                        {/* Banned User Admin Restriction - Show explanation for banned users */}
+                        {!user.is_superuser && !user.is_active && (
+                          <div className="flex items-center px-4 py-2 text-sm text-gray-400">
+                            <UserCog size={16} className="mr-2" />
+                            <span className="text-xs">Activar para hacer admin</span>
+                          </div>
+                        )}
+                        
+                        {/* Ban/Activate Actions */}
+                        {user.is_active ? (
+                          <button 
+                            onClick={() => {
+                              setSelectedUser(user);
+                              setShowBanModal(true);
+                              setActiveDropdown(null);
+                            }}
+                            className="flex items-center w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-gray-50"
+                          >
+                            <UserX size={16} className="mr-2" />
+                            Banear usuario
+                          </button>
+                        ) : (
+                          <button 
+                            onClick={() => {
+                              setSelectedUser(user);
+                              setShowActivateModal(true);
+                              setActiveDropdown(null);
+                            }}
+                            className="flex items-center w-full text-left px-4 py-2 text-sm text-emerald-600 hover:bg-gray-50"
+                          >
+                            <UserCheck size={16} className="mr-2" />
+                            Activar usuario
+                          </button>
+                        )}
                       </div>
                     )}
                   </td>
@@ -365,6 +459,42 @@ const Users: React.FC = () => {
               >
                 <UserX size={16} />
                 <span>Banear Usuario</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Activate User Modal */}
+      {showActivateModal && selectedUser && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+            <div className="flex items-center space-x-3 mb-4">
+              <div className="w-10 h-10 bg-emerald-100 rounded-full flex items-center justify-center">
+                <UserCheck className="w-5 h-5 text-emerald-600" />
+              </div>
+              <h3 className="text-lg font-semibold text-gray-800">Activar Usuario</h3>
+            </div>
+            <p className="text-gray-600 mb-6">
+              ¿Estás seguro de que quieres activar a <span className="font-semibold">{selectedUser.name}</span>? 
+              Esta acción reactivará su cuenta y podrá acceder nuevamente a la plataforma.
+            </p>
+            <div className="flex justify-end space-x-3">
+              <button
+                onClick={() => {
+                  setShowActivateModal(false);
+                  setSelectedUser(null);
+                }}
+                className="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={handleActivateUser}
+                className="px-4 py-2 bg-emerald-600 text-white rounded-md hover:bg-emerald-700 flex items-center space-x-2"
+              >
+                <UserCheck size={16} />
+                <span>Activar Usuario</span>
               </button>
             </div>
           </div>

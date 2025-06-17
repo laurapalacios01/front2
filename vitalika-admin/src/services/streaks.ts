@@ -7,12 +7,14 @@ export interface Streak {
   vits: number;
   duration_min: number;
   icon: string | null;
+  is_active: boolean;
 }
 
 export const streakService = {
   getStreaks: async () => {
     const response = await api.get<Streak[]>('/streaks/');
-    return response.data;
+    // Filter to only show active streaks (soft delete implementation)
+    return response.data.filter(streak => streak.is_active);
   },
 
   getStreakById: async (id: string) => {
