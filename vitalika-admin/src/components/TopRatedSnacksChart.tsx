@@ -75,7 +75,8 @@ const TopRatedSnacksChart: React.FC<TopRatedSnacksChartProps> = ({
         Top 10 Snacks Mejor Valorados
       </h3>
       
-      <div className="space-y-4">
+      {/* Scrollable container for the snacks list */}
+      <div className="max-h-80 overflow-y-auto pr-2 space-y-4 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
         {topRatedSnacks.map((snack, index) => {
           const barWidth = (snack.avg_rating / maxRating) * 100;
           
@@ -84,7 +85,7 @@ const TopRatedSnacksChart: React.FC<TopRatedSnacksChartProps> = ({
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center space-x-3 flex-1 min-w-0">
                   {/* Ranking number */}
-                  <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
+                  <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 ${
                     index === 0 ? 'bg-yellow-500 text-white' :
                     index === 1 ? 'bg-gray-400 text-white' :
                     index === 2 ? 'bg-orange-500 text-white' :
@@ -113,7 +114,7 @@ const TopRatedSnacksChart: React.FC<TopRatedSnacksChartProps> = ({
               </div>
               
               {/* Progress bar */}
-              <div className="relative h-2 bg-gray-100 rounded-full overflow-hidden">
+              <div className="relative h-2 bg-gray-100 rounded-full overflow-hidden mb-2">
                 <div 
                   className={`h-full rounded-full transition-all duration-500 ease-out ${
                     index === 0 ? 'bg-gradient-to-r from-yellow-400 to-yellow-500' :
@@ -129,7 +130,7 @@ const TopRatedSnacksChart: React.FC<TopRatedSnacksChartProps> = ({
               </div>
               
               {/* Area tag */}
-              <div className="mt-2">
+              <div>
                 <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-700">
                   {snack.area}
                 </span>

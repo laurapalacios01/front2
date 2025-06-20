@@ -7,7 +7,8 @@ export interface Product {
   cost_in_vits: number;
   description: string;
   image_url?: string | null;
-  icon?: string | null;
+  icon?: string | null; // This is the field returned by the getter (just filename)
+  icon_filename?: string | null; // This is for posting (just filename)
   is_active: boolean;
 }
 

@@ -2,11 +2,20 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { snackService, type Snack } from '../services/snacks';
 import { toast } from 'react-hot-toast';
-import { Upload, X, Clock, Target, Activity } from 'lucide-react';
+import { Upload, X, Clock, Target, Activity, FileVideo, FileAudio, Image } from 'lucide-react';
+import api from '../services/api';
 
 interface SnackFormProps {
   snack?: Snack;
   isEditing?: boolean;
+}
+
+interface S3UploadResponse {
+  upload_data: {
+    url: string;
+    fields: Record<string, string>;
+  };
+  file_key: string;
 }
 
 const areaOptions = [
@@ -33,6 +42,23 @@ const durationOptions = [
   ...Array.from({ length: 30 }, (_, i) => ({ value: i + 1, label: `${i + 1} minutos` }))
 ];
 
+// Allowed MIME types for validation
+const ALLOWED_MIME_TYPES = [
+  // Images
+  'image/jpeg',
+  'image/jpg', 
+  'image/png',
+  'image/gif',
+  'image/webp',
+  'image/bmp',
+  'image/tiff',
+  // Video
+  'video/mp4',
+  // Audio
+  'audio/mpeg',
+  'audio/mp3'
+];
+
 const SnackForm: React.FC<SnackFormProps> = ({ snack, isEditing = false }) => {
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
@@ -41,29 +67,231 @@ const SnackForm: React.FC<SnackFormProps> = ({ snack, isEditing = false }) => {
     duration_min: snack?.duration_min || 5,
     difficulty: snack?.difficulty || 'muy fácil',
     area: snack?.area || 'yoga',
-    folder: 'Snacks-assets'
+    icon_filename: snack?.icon || '' // Store only the filename
   });
   const [loading, setLoading] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(
-    snack?.icon ? `${import.meta.env.VITE_API_URL}/utils/get-image?filename=${snack.icon}&folder=Snacks-assets` : null
-  );
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [signedUrl, setSignedUrl] = useState<string | null>(null);
+  const [fileType, setFileType] = useState<'image' | 'video' | 'audio' | null>(null);
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Initialize preview URL and file type for existing snack
+  React.useEffect(() => {
+    if (snack?.icon && isEditing) {
+      const category = getFileTypeCategoryFromFilename(snack.icon);
+      setFileType(category);
+      
+      // Fetch signed URL for existing file
+      fetchSignedUrl(snack.icon);
+    }
+  }, [snack, isEditing]);
+
+  // Fetch signed URL from backend
+  const fetchSignedUrl = async (filename: string) => {
+    try {
+      const response = await fetch(
+        `${import.meta.env.VITE_API_URL}/utils/generate-s3-download-url?folder=snacks-assets&filename=${encodeURIComponent(filename)}`
+      );
+      
+      if (!response.ok) {
+        throw new Error(`Failed to fetch signed URL: ${response.status}`);
+      }
+      
+      const data = await response.json();
+      setSignedUrl(data.url);
+      console.log(data.url)
+      // For images, also set as preview URL
+      const category = getFileTypeCategoryFromFilename(filename);
+      if (category === 'image') {
+        setPreviewUrl(data.url);
+      }
+    } catch (error) {
+      console.error('Error fetching signed URL:', error);
+      toast.error('Error al cargar el archivo');
+    }
+  };
+
+  // Determine file type category from filename
+  const getFileTypeCategoryFromFilename = (filename: string): 'image' | 'video' | 'audio' => {
+    const lowerFilename = filename.toLowerCase();
+    
+    if (lowerFilename.endsWith('.jpg') || lowerFilename.endsWith('.jpeg') || 
+        lowerFilename.endsWith('.png') || lowerFilename.endsWith('.gif') || 
+        lowerFilename.endsWith('.webp') || lowerFilename.endsWith('.bmp') || 
+        lowerFilename.endsWith('.tiff')) {
+      return 'image';
+    }
+    
+    if (lowerFilename.endsWith('.mp4')) {
+      return 'video';
+    }
+    
+    return 'audio';
+  };
+
+  // Validate file type
+  const validateFileType = (file: File): boolean => {
+    const mimeType = file.type.toLowerCase();
+    
+    // Check if the MIME type is in our allowed list
+    const isValidMimeType = ALLOWED_MIME_TYPES.includes(mimeType);
+    
+    // Additional check for file extensions (for better cross-platform compatibility)
+    const fileName = file.name.toLowerCase();
+    const isValidExtension = 
+      // Images
+      fileName.endsWith('.jpg') || fileName.endsWith('.jpeg') || 
+      fileName.endsWith('.png') || fileName.endsWith('.gif') || 
+      fileName.endsWith('.webp') || fileName.endsWith('.bmp') || 
+      fileName.endsWith('.tiff') ||
+      // Video
+      fileName.endsWith('.mp4') ||
+      // Audio
+      fileName.endsWith('.mp3');
+
+    return isValidMimeType || isValidExtension;
+  };
+
+  // Determine file type category
+  const getFileTypeCategory = (file: File): 'image' | 'video' | 'audio' => {
+    const mimeType = file.type.toLowerCase();
+    const fileName = file.name.toLowerCase();
+    
+    if (mimeType.startsWith('image/') || 
+        fileName.endsWith('.jpg') || fileName.endsWith('.jpeg') || 
+        fileName.endsWith('.png') || fileName.endsWith('.gif') || 
+        fileName.endsWith('.webp') || fileName.endsWith('.bmp') || 
+        fileName.endsWith('.tiff')) {
+      return 'image';
+    }
+    
+    if (mimeType.startsWith('video/') || fileName.endsWith('.mp4')) {
+      return 'video';
+    }
+    
+    return 'audio';
+  };
+
+  // Upload file to S3 using presigned POST URL
+  const uploadToS3 = async (file: File): Promise<string> => {
+    try {
+      setUploading(true);
+      
+      // Get presigned POST URL from backend - using correct folder name
+      const response = await api.get<S3UploadResponse>(
+        `/utils/generate-s3-upload-url`,
+        {
+          params: {
+            filename: file.name,
+            filetype: file.type,
+            folder: 'snacks-assets'
+          }
+        }
+      );
+      
+      const { upload_data, file_key } = response.data;
+      
+      // Create FormData for S3 upload
+      const s3FormData = new FormData();
+      
+      // Append all fields from upload_data.fields
+      Object.entries(upload_data.fields).forEach(([key, value]) => {
+        s3FormData.append(key, value);
+      });
+      
+      // Append the file last (S3 requirement)
+      s3FormData.append('file', file);
+      
+      // Upload directly to S3
+      const uploadResponse = await fetch(upload_data.url, {
+        method: 'POST',
+        body: s3FormData,
+        mode: 'cors'
+      });
+      
+      if (!uploadResponse.ok) {
+        const errorText = await uploadResponse.text();
+        console.error('S3 upload error response:', errorText);
+        throw new Error(`S3 upload failed: ${uploadResponse.status} ${uploadResponse.statusText}`);
+      }
+
+      toast.success('Archivo subido exitosamente');
+      
+      // Extract just the filename from the file_key (remove folder path)
+      const filename = file_key.split('/').pop() || file_key;
+      return filename;
+      
+    } catch (error) {
+      console.error('Error uploading to S3:', error);
+      if (error instanceof Error) {
+        toast.error(`Error al subir el archivo: ${error.message}`);
+      } else {
+        toast.error('Error al subir el archivo');
+      }
+      throw error;
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      setSelectedFile(file);
+    if (!file) return;
+
+    // Validate file type
+    if (!validateFileType(file)) {
+      toast.error('Tipo de archivo no válido. Solo se permiten imágenes (JPG, PNG, GIF, etc.), videos MP4 y audio MP3.');
+      e.target.value = ''; // Clear the input
+      return;
+    }
+
+    // Validate file size (optional - you can adjust the limit)
+    const maxSize = 100 * 1024 * 1024; // 100MB
+    if (file.size > maxSize) {
+      toast.error('El archivo es demasiado grande. El tamaño máximo es 100MB.');
+      e.target.value = '';
+      return;
+    }
+
+    setSelectedFile(file);
+    const category = getFileTypeCategory(file);
+    setFileType(category);
+
+    // Set preview only for images
+    if (category === 'image') {
       const reader = new FileReader();
       reader.onloadend = () => {
         setPreviewUrl(reader.result as string);
       };
       reader.readAsDataURL(file);
+    } else {
+      setPreviewUrl(null);
+    }
+
+    // Clear any existing signed URL since we have a new file
+    setSignedUrl(null);
+
+    // Upload to S3 immediately
+    try {
+      const filename = await uploadToS3(file);
+      // Store just the filename (without folder path) in icon_filename
+      setFormData(prev => ({ ...prev, icon_filename: filename }));
+    } catch (error) {
+      // Reset file selection on upload error
+      setSelectedFile(null);
+      setFileType(null);
+      setPreviewUrl(null);
+      e.target.value = '';
     }
   };
 
-  const removeImage = () => {
+  const removeFile = () => {
     setSelectedFile(null);
+    setFileType(null);
     setPreviewUrl(null);
+    setSignedUrl(null);
+    setFormData(prev => ({ ...prev, icon_filename: '' }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -71,30 +299,174 @@ const SnackForm: React.FC<SnackFormProps> = ({ snack, isEditing = false }) => {
     setLoading(true);
 
     try {
-      const formDataToSend = new FormData();
+      const submitData = new FormData();
       Object.entries(formData).forEach(([key, value]) => {
-        if (value !== null) {
-          formDataToSend.append(key, value.toString());
+        if (value !== null && value !== undefined) {
+          submitData.append(key, value.toString());
         }
       });
 
-      if (selectedFile) {
-        formDataToSend.append('file', selectedFile);
-      }
+      let response;
 
       if (isEditing && snack) {
-        await snackService.updateSnack(snack.id, formDataToSend);
+        response = await snackService.updateSnack(snack.id, submitData);
         toast.success('Snack actualizado exitosamente');
       } else {
-        await snackService.createSnack(formDataToSend);
+        response = await snackService.createSnack(submitData);
         toast.success('Snack creado exitosamente');
       }
+
       navigate('/snacks');
     } catch (error) {
       console.error('Error saving snack:', error);
       toast.error(isEditing ? 'Error al actualizar el snack' : 'Error al crear el snack');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const getFileIcon = (type: 'image' | 'video' | 'audio' | null) => {
+    switch (type) {
+      case 'image':
+        return <Image className="w-8 h-8 text-blue-500" />;
+      case 'video':
+        return <FileVideo className="w-8 h-8 text-purple-500" />;
+      case 'audio':
+        return <FileAudio className="w-8 h-8 text-green-500" />;
+      default:
+        return <Upload className="w-8 h-8 text-blue-500" />;
+    }
+  };
+
+  const getFileTypeLabel = (type: 'image' | 'video' | 'audio' | null) => {
+    switch (type) {
+      case 'image':
+        return 'Imagen';
+      case 'video':
+        return 'Video MP4';
+      case 'audio':
+        return 'Audio MP3';
+      default:
+        return 'Archivo';
+    }
+  };
+
+  // Render file preview/player based on type
+  const renderFilePreview = () => {
+    const currentIconFilename = formData.icon_filename;
+    if (!currentIconFilename) return null;
+
+    const currentFileType = fileType || getFileTypeCategoryFromFilename(currentIconFilename);
+    const fileName = currentIconFilename; // Now it's just the filename
+
+    switch (currentFileType) {
+      case 'image':
+        return (
+          <div className="relative inline-block">
+            {(previewUrl || signedUrl) && (
+              <img
+                src={previewUrl || signedUrl || ''}
+                alt="Preview"
+                className="mx-auto h-48 w-48 object-cover rounded-2xl shadow-lg"
+                onError={() => {
+                  console.error('Error loading image preview');
+                  toast.error('Error al cargar la imagen');
+                }}
+              />
+            )}
+            <button
+              type="button"
+              onClick={removeFile}
+              className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-2 hover:bg-red-600 transition-colors duration-200 shadow-lg"
+            >
+              <X size={16} />
+            </button>
+          </div>
+        );
+      
+      case 'video':
+        return (
+          <div className="relative inline-block">
+            <div className="w-80 bg-gray-50 rounded-2xl border border-gray-200 overflow-hidden">
+              {signedUrl ? (
+                <video
+                  src={signedUrl}
+                  controls
+                  className="w-full h-48 object-cover"
+                  preload="metadata"
+                  onError={() => {
+                    console.error('Error loading video preview');
+                    toast.error('Error al cargar el video');
+                  }}
+                >
+                  Tu navegador no soporta el elemento de video.
+                </video>
+              ) : (
+                <div className="w-full h-48 bg-gray-200 flex items-center justify-center">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600"></div>
+                </div>
+              )}
+              <div className="p-4">
+                <p className="text-sm font-medium text-gray-800">
+                  {fileName}
+                </p>
+                <p className="text-xs text-gray-500">Video MP4</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={removeFile}
+              className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-2 hover:bg-red-600 transition-colors duration-200 shadow-lg"
+            >
+              <X size={16} />
+            </button>
+          </div>
+        );
+      
+      case 'audio':
+        return (
+          <div className="relative inline-block">
+            <div className="w-80 bg-gray-50 rounded-2xl border border-gray-200 p-6">
+              <div className="flex flex-col items-center space-y-4">
+                <FileAudio className="w-16 h-16 text-green-500" />
+                <div className="text-center">
+                  <p className="text-sm font-medium text-gray-800">
+                    {fileName}
+                  </p>
+                  <p className="text-xs text-gray-500">Audio MP3</p>
+                </div>
+                {signedUrl ? (
+                  <audio
+                    src={signedUrl}
+                    controls
+                    className="w-full"
+                    preload="metadata"
+                    onError={() => {
+                      console.error('Error loading audio preview');
+                      toast.error('Error al cargar el audio');
+                    }}
+                  >
+                    Tu navegador no soporta el elemento de audio.
+                  </audio>
+                ) : (
+                  <div className="w-full h-8 bg-gray-200 rounded flex items-center justify-center">
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-green-600"></div>
+                  </div>
+                )}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={removeFile}
+              className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-2 hover:bg-red-600 transition-colors duration-200 shadow-lg"
+            >
+              <X size={16} />
+            </button>
+          </div>
+        );
+      
+      default:
+        return null;
     }
   };
 
@@ -232,30 +604,26 @@ const SnackForm: React.FC<SnackFormProps> = ({ snack, isEditing = false }) => {
           </div>
         </div>
 
-        {/* Image Upload Section */}
+        {/* File Upload Section */}
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
           <h3 className="text-lg font-semibold text-gray-800 mb-6 flex items-center">
             <div className="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center mr-3">
               <Upload className="w-4 h-4 text-green-600" />
             </div>
-            Imagen del Snack
+            Archivo del Snack
           </h3>
           
           <div className="border-2 border-dashed border-gray-200 rounded-2xl p-8 text-center hover:border-blue-300 transition-colors duration-200">
-            {previewUrl ? (
-              <div className="relative inline-block">
-                <img
-                  src={previewUrl}
-                  alt="Preview"
-                  className="mx-auto h-48 w-48 object-cover rounded-2xl shadow-lg"
-                />
-                <button
-                  type="button"
-                  onClick={removeImage}
-                  className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-2 hover:bg-red-600 transition-colors duration-200 shadow-lg"
-                >
-                  <X size={16} />
-                </button>
+            {formData.icon_filename ? (
+              <div className="space-y-4">
+                {renderFilePreview()}
+                
+                {uploading && (
+                  <div className="flex items-center justify-center space-x-2 text-blue-600">
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
+                    <span className="text-sm font-medium">Subiendo archivo...</span>
+                  </div>
+                )}
               </div>
             ) : (
               <div className="space-y-4">
@@ -265,23 +633,32 @@ const SnackForm: React.FC<SnackFormProps> = ({ snack, isEditing = false }) => {
                 <div>
                   <label
                     htmlFor="file"
-                    className="cursor-pointer inline-flex items-center px-6 py-3 bg-blue-600 text-white font-medium rounded-xl hover:bg-blue-700 transition-colors duration-200 shadow-sm"
+                    className={`cursor-pointer inline-flex items-center px-6 py-3 bg-blue-600 text-white font-medium rounded-xl hover:bg-blue-700 transition-colors duration-200 shadow-sm ${
+                      uploading ? 'opacity-50 cursor-not-allowed' : ''
+                    }`}
                   >
-                    Seleccionar imagen
+                    {uploading ? 'Subiendo...' : 'Seleccionar archivo'}
                     <input
                       id="file"
                       name="file"
                       type="file"
-                      accept="image/*"
+                      accept="image/*,video/mp4,audio/mpeg,audio/mp3,.mp4,.mp3"
                       className="sr-only"
                       onChange={handleFileChange}
+                      disabled={uploading}
                     />
                   </label>
                   <p className="mt-2 text-sm text-gray-500">
-                    o arrastra y suelta una imagen aquí
+                    o arrastra y suelta un archivo aquí
                   </p>
                 </div>
-                <p className="text-xs text-gray-400">PNG, JPG, GIF hasta 10MB</p>
+                <div className="text-xs text-gray-400 space-y-1">
+                  <p>Tipos permitidos:</p>
+                  <p>• Imágenes: JPG, PNG, GIF, WebP, etc.</p>
+                  <p>• Video: MP4</p>
+                  <p>• Audio: MP3</p>
+                  <p>Tamaño máximo: 100MB</p>
+                </div>
               </div>
             )}
           </div>
@@ -298,9 +675,9 @@ const SnackForm: React.FC<SnackFormProps> = ({ snack, isEditing = false }) => {
           </button>
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || uploading}
             className={`px-8 py-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white font-medium rounded-xl hover:from-blue-700 hover:to-blue-800 transition-all duration-200 shadow-lg hover:shadow-xl ${
-              loading ? "opacity-50 cursor-not-allowed" : ""
+              loading || uploading ? "opacity-50 cursor-not-allowed" : ""
             }`}
           >
             {loading ? (

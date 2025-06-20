@@ -6,7 +6,6 @@ import {
   Target, 
   RefreshCw,
   Calendar,
-  BarChart3,
   Zap
 } from 'lucide-react';
 import { metricsService, type DailyMetric } from '../services/metrics';
@@ -185,106 +184,16 @@ const Dashboard: React.FC = () => {
     };
   };
 
-  // Function to calculate daily increments from cumulative data
-  const calculateDailyIncrements = (metrics: DailyMetric[], metric: keyof DailyMetric) => {
-    if (!metrics || metrics.length === 0) return [];
-    
-    // Sort by date ascending
-    const sortedMetrics = [...metrics].sort((a, b) => 
-      new Date(a.fecha).getTime() - new Date(b.fecha).getTime()
-    );
-    
-    const dailyIncrements = [];
-    
-    for (let i = 0; i < sortedMetrics.length; i++) {
-      const current = Number(sortedMetrics[i][metric]) || 0;
-      
-      if (i === 0) {
-        // First day, use the cumulative value as the increment
-        dailyIncrements.push({
-          ...sortedMetrics[i],
-          [metric]: current
-        });
-      } else {
-        // Calculate daily increment
-        const previous = Number(sortedMetrics[i - 1][metric]) || 0;
-        const dailyIncrement = Math.max(0, current - previous);
-        dailyIncrements.push({
-          ...sortedMetrics[i],
-          [metric]: dailyIncrement
-        });
-      }
-    }
-    
-    return dailyIncrements;
-  };
+  // Enhanced trend calculation with absolute changes
+  const getEnhancedTrend = (metric: keyof DailyMetric) => {
+    const trend = calculateTrendFromHistorical(metric);
+    if (!trend) return null;
 
-  const getHistoricalSummary = () => {
-    if (!historicalMetrics || historicalMetrics.length === 0) {
-      return { 
-        totalSnacks: 0, 
-        dailyAverage: 0, 
-        currentUsers: 0,
-        avgShortTermImpact: 0,
-        avgLongTermImpact: 0
-      };
-    }
-    
-    // Sort metrics by date (most recent first)
-    const sortedMetrics = [...historicalMetrics].sort((a, b) => 
-      new Date(b.fecha).getTime() - new Date(a.fecha).getTime()
-    );
-    
-    // Get current totals (most recent cumulative data)
-    const totalSnacks = Number(sortedMetrics[0]?.snacks_completados) || 0;
-    const currentUsers = Number(sortedMetrics[0]?.total_users) || 0;
-    
-    // Calculate daily increments for average calculation
-    const dailySnacksIncrements = calculateDailyIncrements(historicalMetrics, 'snacks_completados');
-    const dailyAverage = dailySnacksIncrements.length > 0 ? 
-      Math.round(dailySnacksIncrements.reduce((sum, item) => sum + Number(item.snacks_completados), 0) / dailySnacksIncrements.length) : 0;
-    
-    // Calculate average impacts from most recent data
-    const avgShortTermImpact = Number(sortedMetrics[0]?.impacto_corto_plazo) || 0;
-    const avgLongTermImpact = Number(sortedMetrics[0]?.impacto_largo_plazo) || 0;
-    
-    return { 
-      totalSnacks, 
-      dailyAverage, 
-      currentUsers,
-      avgShortTermImpact,
-      avgLongTermImpact
+    return {
+      value: trend.value,
+      isPositive: trend.isPositive,
+      absoluteChange: trend.absoluteChange
     };
-  };
-
-  const todayMetricsData = getTodayMetrics();
-  const historicalSummary = getHistoricalSummary();
-
-  const dayOptions = [
-    { value: 3, label: '3 días' },
-    { value: 7, label: '7 días' },
-    { value: 14, label: '14 días' },
-    { value: 30, label: '30 días' }
-  ];
-
-  // Function to format date for display (Chile timezone aware)
-  const formatDateChile = (dateString: string) => {
-    const date = new Date(dateString);
-    const chileToday = new Date(new Date().toLocaleString("en-US", {timeZone: "America/Santiago"}));
-    const chileYesterday = new Date(chileToday);
-    chileYesterday.setDate(chileYesterday.getDate() - 1);
-    
-    if (isTodayChile(dateString)) {
-      return 'Hoy';
-    } else if (date.toDateString() === chileYesterday.toDateString()) {
-      return 'Ayer';
-    } else {
-      return date.toLocaleDateString('es-CL', {
-        day: 'numeric',
-        month: 'short',
-        timeZone: 'America/Santiago'
-      });
-    }
   };
 
   // Function to get the display label for today's metrics section
@@ -317,18 +226,6 @@ const Dashboard: React.FC = () => {
     }
   };
 
-  // Enhanced trend calculation with absolute changes
-  const getEnhancedTrend = (metric: keyof DailyMetric) => {
-    const trend = calculateTrendFromHistorical(metric);
-    if (!trend) return null;
-
-    return {
-      value: trend.value,
-      isPositive: trend.isPositive,
-      absoluteChange: trend.absoluteChange
-    };
-  };
-
   // Function to get the most recent update date for footer
   const getLastUpdateDate = (): string => {
     if (!historicalMetrics || historicalMetrics.length === 0) {
@@ -351,6 +248,15 @@ const Dashboard: React.FC = () => {
       timeZone: 'America/Santiago'
     });
   };
+
+  const todayMetricsData = getTodayMetrics();
+
+  const dayOptions = [
+    { value: 3, label: '3 días' },
+    { value: 7, label: '7 días' },
+    { value: 14, label: '14 días' },
+    { value: 30, label: '30 días' }
+  ];
 
   return (
     <div className="space-y-8">
@@ -406,7 +312,7 @@ const Dashboard: React.FC = () => {
         </div>
 
         {/* Today's Key Metrics Cards with Enhanced Trends */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
           <MetricCard
             title="Snacks Completados"
             value={todayMetricsData.snacksCompleted}
@@ -446,58 +352,21 @@ const Dashboard: React.FC = () => {
             color="orange"
             loading={loading}
           />
-        </div>
 
-        {/* Summary Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="bg-gradient-to-br from-emerald-50 to-emerald-100 rounded-2xl p-6 border border-emerald-200">
-            <div className="flex items-center space-x-3 mb-4">
-              <div className="w-12 h-12 bg-emerald-600 rounded-xl flex items-center justify-center">
-                <BarChart3 className="w-6 h-6 text-white" />
-              </div>
-              <h3 className="text-lg font-semibold text-emerald-900">Total Acumulado</h3>
-            </div>
-            <p className="text-3xl font-bold text-emerald-900 mb-2">
-              {historicalSummary.totalSnacks.toLocaleString()}
-            </p>
-            <p className="text-emerald-700 text-sm">
-              Snacks completados hasta {getTodayDisplayLabel().toLowerCase()}
-            </p>
-          </div>
-
-          <div className="bg-gradient-to-br from-indigo-50 to-indigo-100 rounded-2xl p-6 border border-indigo-200">
-            <div className="flex items-center space-x-3 mb-4">
-              <div className="w-12 h-12 bg-indigo-600 rounded-xl flex items-center justify-center">
-                <Zap className="w-6 h-6 text-white" />
-              </div>
-              <h3 className="text-lg font-semibold text-indigo-900">Promedio Diario</h3>
-            </div>
-            <p className="text-3xl font-bold text-indigo-900 mb-2">
-              {historicalSummary.dailyAverage}
-            </p>
-            <p className="text-indigo-700 text-sm">
-              Snacks por día (últimos {selectedDays} días)
-            </p>
-          </div>
-
-          <div className="bg-gradient-to-br from-pink-50 to-pink-100 rounded-2xl p-6 border border-pink-200">
-            <div className="flex items-center space-x-3 mb-4">
-              <div className="w-12 h-12 bg-pink-600 rounded-xl flex items-center justify-center">
-                <Target className="w-6 h-6 text-white" />
-              </div>
-              <h3 className="text-lg font-semibold text-pink-900">Engagement</h3>
-            </div>
-            <p className="text-3xl font-bold text-pink-900 mb-2">
-              {(() => {
-                const engagement = todayMetricsData.totalUsers > 0 ? 
-                  todayMetricsData.snacksCompleted / todayMetricsData.totalUsers : 0;
-                return engagement.toFixed(1);
-              })()}
-            </p>
-            <p className="text-pink-700 text-sm">
-              Snacks por usuario {getTodayDisplayLabel().toLowerCase()}
-            </p>
-          </div>
+          {/* Engagement Metric */}
+          <MetricCard
+            title="Engagement"
+            value={(() => {
+              const engagement = todayMetricsData.totalUsers > 0 ? 
+                (todayMetricsData.snacksCompleted / todayMetricsData.totalUsers).toFixed(1) : '0.0';
+              return engagement;
+            })()}
+            subtitle="Snacks por usuario"
+            icon={Zap}
+            trend={null} // No trend for calculated metric
+            color="pink"
+            loading={loading}
+          />
         </div>
       </div>
 
@@ -514,7 +383,7 @@ const Dashboard: React.FC = () => {
 
         {/* Charts Grid - Optimized for better space usage */}
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-          {/* Top Rated Snacks Chart - Takes 1 column on XL screens */}
+          {/* Top Rated Snacks Chart - Takes 1 column on XL screens, now scrollable */}
           <div className="xl:col-span-1">
             <TopRatedSnacksChart 
               snacks={snacks} 

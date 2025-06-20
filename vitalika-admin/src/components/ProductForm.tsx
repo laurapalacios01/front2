@@ -3,10 +3,19 @@ import { useNavigate } from 'react-router-dom';
 import { storeService, type Product } from '../services/store';
 import { toast } from 'react-hot-toast';
 import { Upload, X, ShoppingBag, CircleDollarSign, Star } from 'lucide-react';
+import api from '../services/api';
 
 interface ProductFormProps {
   product?: Product;
   isEditing?: boolean;
+}
+
+interface S3UploadResponse {
+  upload_data: {
+    url: string;
+    fields: Record<string, string>;
+  };
+  file_key: string;
 }
 
 const typeOptions = [
@@ -22,29 +31,153 @@ const ProductForm: React.FC<ProductFormProps> = ({ product, isEditing = false })
     type: product?.type || 'Golden',
     description: product?.description || '',
     cost_in_vits: product?.cost_in_vits || 0,
-    folder: 'Rewards-assets'
+    icon_filename: product?.icon || '', // Store only the filename
+    folder: 'rewards-assets'
   });
   const [loading, setLoading] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(
-    product?.icon ? `${import.meta.env.VITE_API_URL}/utils/get-image?filename=${product.icon}&folder=Rewards-assets` : null
-  );
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [signedUrl, setSignedUrl] = useState<string | null>(null);
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Initialize preview URL for existing product
+  React.useEffect(() => {
+    if (product?.icon && isEditing) {
+      // Fetch signed URL for existing file
+      fetchSignedUrl(product.icon);
+    }
+  }, [product, isEditing]);
+
+  // Fetch signed URL from backend
+  const fetchSignedUrl = async (filename: string) => {
+    try {
+      const response = await fetch(
+        `${import.meta.env.VITE_API_URL}/utils/generate-s3-download-url?folder=rewards-assets&filename=${encodeURIComponent(filename)}`
+      );
+      
+      if (!response.ok) {
+        throw new Error(`Failed to fetch signed URL: ${response.status}`);
+      }
+      
+      const data = await response.json();
+      setSignedUrl(data.url);
+      setPreviewUrl(data.url); // For images, use as preview
+    } catch (error) {
+      console.error('Error fetching signed URL:', error);
+      toast.error('Error al cargar el archivo');
+    }
+  };
+
+  // Upload file to S3 using presigned POST URL
+  const uploadToS3 = async (file: File): Promise<string> => {
+    try {
+      setUploading(true);
+      
+      // Get presigned POST URL from backend
+      const response = await api.get<S3UploadResponse>(
+        `/utils/generate-s3-upload-url`,
+        {
+          params: {
+            filename: file.name,
+            filetype: file.type,
+            folder: 'rewards-assets'
+          }
+        }
+      );
+      
+      const { upload_data, file_key } = response.data;
+      
+      // Create FormData for S3 upload
+      const s3FormData = new FormData();
+      
+      // Append all fields from upload_data.fields
+      Object.entries(upload_data.fields).forEach(([key, value]) => {
+        s3FormData.append(key, value);
+      });
+      
+      // Append the file last (S3 requirement)
+      s3FormData.append('file', file);
+      
+      // Upload directly to S3
+      const uploadResponse = await fetch(upload_data.url, {
+        method: 'POST',
+        body: s3FormData,
+        mode: 'cors'
+      });
+      
+      if (!uploadResponse.ok) {
+        const errorText = await uploadResponse.text();
+        console.error('S3 upload error response:', errorText);
+        throw new Error(`S3 upload failed: ${uploadResponse.status} ${uploadResponse.statusText}`);
+      }
+
+      toast.success('Archivo subido exitosamente');
+      
+      // Extract just the filename from the file_key (remove folder path)
+      const filename = file_key.split('/').pop() || file_key;
+      return filename;
+      
+    } catch (error) {
+      console.error('Error uploading to S3:', error);
+      if (error instanceof Error) {
+        toast.error(`Error al subir el archivo: ${error.message}`);
+      } else {
+        toast.error('Error al subir el archivo');
+      }
+      throw error;
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      setSelectedFile(file);
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setPreviewUrl(reader.result as string);
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+
+    // Validate file type (only images for products)
+    if (!file.type.startsWith('image/')) {
+      toast.error('Solo se permiten archivos de imagen para las recompensas.');
+      e.target.value = '';
+      return;
+    }
+
+    // Validate file size
+    const maxSize = 10 * 1024 * 1024; // 10MB
+    if (file.size > maxSize) {
+      toast.error('El archivo es demasiado grande. El tamaño máximo es 10MB.');
+      e.target.value = '';
+      return;
+    }
+
+    setSelectedFile(file);
+
+    // Set preview for images
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setPreviewUrl(reader.result as string);
+    };
+    reader.readAsDataURL(file);
+
+    // Clear any existing signed URL since we have a new file
+    setSignedUrl(null);
+
+    // Upload to S3 immediately
+    try {
+      const filename = await uploadToS3(file);
+      setFormData(prev => ({ ...prev, icon_filename: filename }));
+    } catch (error) {
+      // Reset file selection on upload error
+      setSelectedFile(null);
+      setPreviewUrl(null);
+      e.target.value = '';
     }
   };
 
   const removeImage = () => {
     setSelectedFile(null);
     setPreviewUrl(null);
+    setSignedUrl(null);
+    setFormData(prev => ({ ...prev, icon_filename: '' }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -52,22 +185,18 @@ const ProductForm: React.FC<ProductFormProps> = ({ product, isEditing = false })
     setLoading(true);
 
     try {
-      const formDataToSend = new FormData();
+      const submitData = new FormData();
       Object.entries(formData).forEach(([key, value]) => {
-        if (value !== null) {
-          formDataToSend.append(key, value.toString());
+        if (value !== null && value !== undefined && key !== 'folder') {
+          submitData.append(key, value.toString());
         }
       });
 
-      if (selectedFile) {
-        formDataToSend.append('file', selectedFile);
-      }
-
       if (isEditing && product) {
-        await storeService.updateProduct(product.id, formDataToSend);
+        await storeService.updateProduct(product.id, submitData);
         toast.success('Recompensa actualizada exitosamente');
       } else {
-        await storeService.createProduct(formDataToSend);
+        await storeService.createProduct(submitData);
         toast.success('Recompensa creada exitosamente');
       }
       navigate('/store');
@@ -196,20 +325,33 @@ const ProductForm: React.FC<ProductFormProps> = ({ product, isEditing = false })
           </h3>
           
           <div className="border-2 border-dashed border-gray-200 rounded-2xl p-8 text-center hover:border-purple-300 transition-colors duration-200">
-            {previewUrl ? (
-              <div className="relative inline-block">
-                <img
-                  src={previewUrl}
-                  alt="Preview"
-                  className="mx-auto h-48 w-48 object-cover rounded-2xl shadow-lg"
-                />
-                <button
-                  type="button"
-                  onClick={removeImage}
-                  className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-2 hover:bg-red-600 transition-colors duration-200 shadow-lg"
-                >
-                  <X size={16} />
-                </button>
+            {(previewUrl || signedUrl) ? (
+              <div className="space-y-4">
+                <div className="relative inline-block">
+                  <img
+                    src={previewUrl || signedUrl || ''}
+                    alt="Preview"
+                    className="mx-auto h-48 w-48 object-cover rounded-2xl shadow-lg"
+                    onError={() => {
+                      console.error('Error loading image preview');
+                      toast.error('Error al cargar la imagen');
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={removeImage}
+                    className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-2 hover:bg-red-600 transition-colors duration-200 shadow-lg"
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+                
+                {uploading && (
+                  <div className="flex items-center justify-center space-x-2 text-purple-600">
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-purple-600"></div>
+                    <span className="text-sm font-medium">Subiendo archivo...</span>
+                  </div>
+                )}
               </div>
             ) : (
               <div className="space-y-4">
@@ -219,9 +361,11 @@ const ProductForm: React.FC<ProductFormProps> = ({ product, isEditing = false })
                 <div>
                   <label
                     htmlFor="file"
-                    className="cursor-pointer inline-flex items-center px-6 py-3 bg-purple-600 text-white font-medium rounded-xl hover:bg-purple-700 transition-colors duration-200 shadow-sm"
+                    className={`cursor-pointer inline-flex items-center px-6 py-3 bg-purple-600 text-white font-medium rounded-xl hover:bg-purple-700 transition-colors duration-200 shadow-sm ${
+                      uploading ? 'opacity-50 cursor-not-allowed' : ''
+                    }`}
                   >
-                    Seleccionar imagen
+                    {uploading ? 'Subiendo...' : 'Seleccionar imagen'}
                     <input
                       id="file"
                       name="file"
@@ -229,6 +373,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ product, isEditing = false })
                       accept="image/*"
                       className="sr-only"
                       onChange={handleFileChange}
+                      disabled={uploading}
                     />
                   </label>
                   <p className="mt-2 text-sm text-gray-500">
@@ -252,9 +397,9 @@ const ProductForm: React.FC<ProductFormProps> = ({ product, isEditing = false })
           </button>
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || uploading}
             className={`px-8 py-3 bg-gradient-to-r from-purple-600 to-pink-600 text-white font-medium rounded-xl hover:from-purple-700 hover:to-pink-700 transition-all duration-200 shadow-lg hover:shadow-xl ${
-              loading ? "opacity-50 cursor-not-allowed" : ""
+              loading || uploading ? "opacity-50 cursor-not-allowed" : ""
             }`}
           >
             {loading ? (
