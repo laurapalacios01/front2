@@ -6,7 +6,8 @@ export interface Streak {
   description: string;
   vits: number;
   duration_min: number;
-  icon: string | null;
+  icon: string | null; // This is the field returned by the getter (just filename)
+  icon_filename: string | null; // This is for posting (just filename)
   is_active: boolean;
 }
 

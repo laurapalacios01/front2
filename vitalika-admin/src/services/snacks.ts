@@ -5,7 +5,8 @@ export interface Snack {
   name: string;
   description: string;
   difficulty: string;
-  icon: string | null;
+  icon: string | null; // This is the field returned by the getter (just filename)
+  icon_filename: string | null; // This is for posting (just filename)
   duration_min: number;
   area: string;
   avg_rating: number;

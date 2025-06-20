@@ -8,12 +8,20 @@ const ProductDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
+  const [signedUrl, setSignedUrl] = useState<string | null>(null);
 
   useEffect(() => {
     if (id) {
       fetchProductDetails(id);
     }
   }, [id]);
+
+  // Fetch signed URL when product data is loaded
+  useEffect(() => {
+    if (product?.icon) {
+      fetchSignedUrl(product.icon);
+    }
+  }, [product?.icon]);
 
   const fetchProductDetails = async (productId: string) => {
     try {
@@ -24,6 +32,26 @@ const ProductDetail: React.FC = () => {
       toast.error('Error al cargar los detalles de la recompensa');
     } finally {
       setLoading(false);
+    }
+  };
+
+  // Fetch pre-signed URL from backend
+  const fetchSignedUrl = async (filename: string) => {
+    try {
+      const response = await fetch(
+        `${import.meta.env.VITE_API_URL}/utils/generate-s3-download-url?folder=rewards-assets&filename=${encodeURIComponent(filename)}`
+      );
+      
+      if (!response.ok) {
+        throw new Error(`Failed to fetch signed URL: ${response.status}`);
+      }
+      
+      const data = await response.json();
+      setSignedUrl(data.url);
+    } catch (error) {
+      console.error('Error fetching signed URL:', error);
+      toast.error('Error al cargar el archivo');
+      setSignedUrl(null);
     }
   };
 
@@ -41,10 +69,6 @@ const ProductDetail: React.FC = () => {
         toast.error('Error al eliminar la recompensa');
       }
     }
-  };
-
-  const getImageUrl = (filename: string) => {
-    return `${import.meta.env.VITE_API_URL}/utils/get-image?filename=${filename}&folder=Rewards-assets`;
   };
 
   const getTypeConfig = (type: string) => {
@@ -152,11 +176,21 @@ const ProductDetail: React.FC = () => {
           <div className="relative bg-gradient-to-br from-purple-50 to-pink-100 flex items-center justify-center p-8">
             {product.icon ? (
               <div className="relative w-full h-full max-w-md max-h-md">
-                <img 
-                  src={getImageUrl(product.icon)} 
-                  alt={product.name}
-                  className="w-full h-full object-cover rounded-2xl shadow-2xl"
-                />
+                {signedUrl ? (
+                  <img 
+                    src={signedUrl} 
+                    alt={product.name}
+                    className="w-full h-full object-cover rounded-2xl shadow-2xl"
+                    onError={() => {
+                      console.error('Error loading image:', signedUrl);
+                      toast.error('Error al cargar la imagen');
+                    }}
+                  />
+                ) : (
+                  <div className="w-full h-full max-w-md max-h-md bg-purple-100 rounded-2xl flex items-center justify-center">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600"></div>
+                  </div>
+                )}
                 <div className="absolute inset-0 rounded-2xl bg-gradient-to-t from-black/10 to-transparent"></div>
               </div>
             ) : product.image_url ? (
