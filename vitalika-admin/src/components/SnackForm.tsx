@@ -100,7 +100,7 @@ const SnackForm: React.FC<SnackFormProps> = ({ snack, isEditing = false }) => {
       
       const data = await response.json();
       setSignedUrl(data.url);
-      console.log(data.url)
+      
       // For images, also set as preview URL
       const category = getFileTypeCategoryFromFilename(filename);
       if (category === 'image') {
@@ -388,29 +388,12 @@ const SnackForm: React.FC<SnackFormProps> = ({ snack, isEditing = false }) => {
         return (
           <div className="relative inline-block">
             <div className="w-80 bg-gray-50 rounded-2xl border border-gray-200 overflow-hidden">
-              {signedUrl ? (
-                <video
-                  src={signedUrl}
-                  controls
-                  className="w-full h-48 object-cover"
-                  preload="metadata"
-                  onError={() => {
-                    console.error('Error loading video preview');
-                    toast.error('Error al cargar el video');
-                  }}
-                >
-                  Tu navegador no soporta el elemento de video.
-                </video>
-              ) : (
-                <div className="w-full h-48 bg-gray-200 flex items-center justify-center">
-                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600"></div>
+              <div className="w-full h-48 bg-gray-100 flex items-center justify-center">
+                <div className="text-center">
+                  <FileVideo className="w-16 h-16 text-purple-500 mx-auto mb-2" />
+                  <p className="text-sm font-medium text-gray-800">{fileName}</p>
+                  <p className="text-xs text-gray-500">Video MP4</p>
                 </div>
-              )}
-              <div className="p-4">
-                <p className="text-sm font-medium text-gray-800">
-                  {fileName}
-                </p>
-                <p className="text-xs text-gray-500">Video MP4</p>
               </div>
             </div>
             <button
@@ -435,24 +418,6 @@ const SnackForm: React.FC<SnackFormProps> = ({ snack, isEditing = false }) => {
                   </p>
                   <p className="text-xs text-gray-500">Audio MP3</p>
                 </div>
-                {signedUrl ? (
-                  <audio
-                    src={signedUrl}
-                    controls
-                    className="w-full"
-                    preload="metadata"
-                    onError={() => {
-                      console.error('Error loading audio preview');
-                      toast.error('Error al cargar el audio');
-                    }}
-                  >
-                    Tu navegador no soporta el elemento de audio.
-                  </audio>
-                ) : (
-                  <div className="w-full h-8 bg-gray-200 rounded flex items-center justify-center">
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-green-600"></div>
-                  </div>
-                )}
               </div>
             </div>
             <button

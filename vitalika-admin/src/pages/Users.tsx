@@ -10,13 +10,13 @@ const Users: React.FC = () => {
   const [users, setUsers] = useState<User[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [userTypeFilter, setUserTypeFilter] = useState<'all' | 'admin' | 'common'>('all');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'banned'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
   const [showMakeAdminModal, setShowMakeAdminModal] = useState(false);
-  const [showBanModal, setShowBanModal] = useState(false);
+  const [showDeactivateModal, setShowDeactivateModal] = useState(false);
   const [showActivateModal, setShowActivateModal] = useState(false);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
 
@@ -42,18 +42,18 @@ const Users: React.FC = () => {
     }
   };
 
-  const handleBanUser = async () => {
+  const handleDeactivateUser = async () => {
     if (!selectedUser) return;
 
     try {
       await userService.banUser(selectedUser.id);
-      toast.success(`${selectedUser.name} ha sido baneado exitosamente`);
-      setShowBanModal(false);
+      toast.success(`${selectedUser.name} ha sido desactivado exitosamente`);
+      setShowDeactivateModal(false);
       setSelectedUser(null);
       fetchUsers();
     } catch (error) {
-      console.error('Error banning user:', error);
-      toast.error('Error al banear el usuario');
+      console.error('Error deactivating user:', error);
+      toast.error('Error al desactivar el usuario');
     }
   };
 
@@ -103,7 +103,7 @@ const Users: React.FC = () => {
     const matchesStatus = 
       statusFilter === 'all' ||
       (statusFilter === 'active' && user.is_active) ||
-      (statusFilter === 'banned' && !user.is_active);
+      (statusFilter === 'inactive' && !user.is_active);
 
     return matchesSearch && matchesType && matchesStatus;
   });
@@ -146,8 +146,8 @@ const Users: React.FC = () => {
     switch (statusFilter) {
       case 'active':
         return 'Usuarios Activos';
-      case 'banned':
-        return 'Usuarios Baneados';
+      case 'inactive':
+        return 'Usuarios Inactivos';
       default:
         return 'Todos los estados';
     }
@@ -215,11 +215,11 @@ const Users: React.FC = () => {
             <select
               className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as 'all' | 'active' | 'banned')}
+              onChange={(e) => setStatusFilter(e.target.value as 'all' | 'active' | 'inactive')}
             >
               <option value="all">Todos los estados</option>
               <option value="active">Usuarios Activos</option>
-              <option value="banned">Usuarios Baneados</option>
+              <option value="inactive">Usuarios Inactivos</option>
             </select>
           </div>
         </div>
@@ -284,7 +284,7 @@ const Users: React.FC = () => {
                         ? 'bg-emerald-100 text-emerald-800' 
                         : 'bg-red-100 text-red-800'
                     }`}>
-                      {user.is_active ? 'Activo' : 'Baneado'}
+                      {user.is_active ? 'Activo' : 'Inactivo'}
                     </span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium relative">
@@ -328,7 +328,7 @@ const Users: React.FC = () => {
                           </div>
                         )}
                         
-                        {/* Banned User Admin Restriction - Show explanation for banned users */}
+                        {/* Inactive User Admin Restriction - Show explanation for inactive users */}
                         {!user.is_superuser && !user.is_active && (
                           <div className="flex items-center px-4 py-2 text-sm text-gray-400">
                             <UserCog size={16} className="mr-2" />
@@ -336,18 +336,18 @@ const Users: React.FC = () => {
                           </div>
                         )}
                         
-                        {/* Ban/Activate Actions */}
+                        {/* Deactivate/Activate Actions */}
                         {user.is_active ? (
                           <button 
                             onClick={() => {
                               setSelectedUser(user);
-                              setShowBanModal(true);
+                              setShowDeactivateModal(true);
                               setActiveDropdown(null);
                             }}
                             className="flex items-center w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-gray-50"
                           >
                             <UserX size={16} className="mr-2" />
-                            Banear usuario
+                            Desactivar usuario
                           </button>
                         ) : (
                           <button 
@@ -429,24 +429,24 @@ const Users: React.FC = () => {
         </div>
       )}
 
-      {/* Ban User Modal */}
-      {showBanModal && selectedUser && (
+      {/* Deactivate User Modal */}
+      {showDeactivateModal && selectedUser && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
             <div className="flex items-center space-x-3 mb-4">
               <div className="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center">
                 <UserX className="w-5 h-5 text-red-600" />
               </div>
-              <h3 className="text-lg font-semibold text-gray-800">Banear Usuario</h3>
+              <h3 className="text-lg font-semibold text-gray-800">Desactivar Usuario</h3>
             </div>
             <p className="text-gray-600 mb-6">
-              ¿Estás seguro de que quieres banear a <span className="font-semibold">{selectedUser.name}</span>? 
+              ¿Estás seguro de que quieres desactivar a <span className="font-semibold">{selectedUser.name}</span>? 
               Esta acción desactivará su cuenta y no podrá acceder a la plataforma.
             </p>
             <div className="flex justify-end space-x-3">
               <button
                 onClick={() => {
-                  setShowBanModal(false);
+                  setShowDeactivateModal(false);
                   setSelectedUser(null);
                 }}
                 className="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50"
@@ -454,11 +454,11 @@ const Users: React.FC = () => {
                 Cancelar
               </button>
               <button
-                onClick={handleBanUser}
+                onClick={handleDeactivateUser}
                 className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 flex items-center space-x-2"
               >
                 <UserX size={16} />
-                <span>Banear Usuario</span>
+                <span>Desactivar Usuario</span>
               </button>
             </div>
           </div>
