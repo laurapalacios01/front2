@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, Flame, Calendar, CircleDollarSign, Edit, Trash2 } from 'lucide-react';
+import { ArrowLeft, Flame, Calendar, CircleDollarSign, Edit, Trash2, FileVideo, FileAudio, Image } from 'lucide-react';
 import { streakService, type Streak } from '../services/streaks';
 import { toast } from 'react-hot-toast';
 
@@ -9,6 +9,7 @@ const StreakDetail: React.FC = () => {
   const [streak, setStreak] = useState<Streak | null>(null);
   const [loading, setLoading] = useState(true);
   const [signedUrl, setSignedUrl] = useState<string | null>(null);
+  const [fileType, setFileType] = useState<'image' | 'video' | 'audio' | null>(null);
 
   useEffect(() => {
     if (id) {
@@ -19,6 +20,8 @@ const StreakDetail: React.FC = () => {
   // Fetch signed URL when streak data is loaded
   useEffect(() => {
     if (streak?.icon) {
+      const category = getFileTypeCategoryFromFilename(streak.icon);
+      setFileType(category);
       fetchSignedUrl(streak.icon);
     }
   }, [streak?.icon]);
@@ -68,6 +71,136 @@ const StreakDetail: React.FC = () => {
         console.error('Error deleting streak:', error);
         toast.error('Error al eliminar la racha');
       }
+    }
+  };
+
+  // Determine file type category from filename
+  const getFileTypeCategoryFromFilename = (filename: string): 'image' | 'video' | 'audio' => {
+    const lowerFilename = filename.toLowerCase();
+    
+    if (lowerFilename.endsWith('.jpg') || lowerFilename.endsWith('.jpeg') || 
+        lowerFilename.endsWith('.png') || lowerFilename.endsWith('.gif') || 
+        lowerFilename.endsWith('.webp') || lowerFilename.endsWith('.bmp') || 
+        lowerFilename.endsWith('.tiff')) {
+      return 'image';
+    }
+    
+    if (lowerFilename.endsWith('.mp4')) {
+      return 'video';
+    }
+    
+    return 'audio';
+  };
+
+  // Render file preview/player based on type
+  const renderFilePreview = () => {
+    if (!streak?.icon) {
+      return (
+        <div className="flex flex-col items-center justify-center text-center space-y-4">
+          <div className="w-32 h-32 bg-orange-200 rounded-3xl flex items-center justify-center">
+            <Flame className="w-16 h-16 text-orange-600" />
+          </div>
+          <p className="text-orange-600 font-medium">Sin archivo disponible</p>
+        </div>
+      );
+    }
+
+    const fileName = streak.icon;
+
+    // Show loading state while fetching signed URL
+    if (!signedUrl) {
+      return (
+        <div className="flex flex-col items-center justify-center text-center space-y-4">
+          <div className="w-32 h-32 bg-orange-100 rounded-3xl flex items-center justify-center">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-600"></div>
+          </div>
+          <p className="text-orange-600 font-medium">Cargando archivo...</p>
+        </div>
+      );
+    }
+
+    switch (fileType) {
+      case 'image':
+        return (
+          <div className="relative w-full h-full max-w-md max-h-md">
+            <img 
+              src={signedUrl} 
+              alt={streak.name}
+              className="w-full h-full object-cover rounded-2xl shadow-2xl"
+              onError={() => {
+                console.error('Error loading image:', signedUrl);
+                toast.error('Error al cargar la imagen');
+              }}
+            />
+            <div className="absolute inset-0 rounded-2xl bg-gradient-to-t from-black/10 to-transparent"></div>
+          </div>
+        );
+      
+      case 'video':
+        return (
+          <div className="w-full max-w-md">
+            <div className="bg-white rounded-2xl shadow-2xl overflow-hidden">
+              <video
+                src={signedUrl}
+                controls
+                className="w-full h-64 object-cover"
+                preload="metadata"
+                onError={() => {
+                  console.error('Error loading video:', signedUrl);
+                  toast.error('Error al cargar el video');
+                }}
+              >
+                Tu navegador no soporta el elemento de video.
+              </video>
+              <div className="p-4">
+                <div className="flex items-center space-x-2">
+                  <FileVideo className="w-5 h-5 text-purple-500" />
+                  <p className="text-sm font-medium text-gray-800">{fileName}</p>
+                </div>
+                <p className="text-xs text-gray-500 mt-1">Video MP4</p>
+              </div>
+            </div>
+          </div>
+        );
+      
+      case 'audio':
+        return (
+          <div className="w-full max-w-md">
+            <div className="bg-white rounded-2xl shadow-2xl p-8">
+              <div className="flex flex-col items-center space-y-4">
+                <div className="w-24 h-24 bg-green-100 rounded-2xl flex items-center justify-center">
+                  <FileAudio className="w-12 h-12 text-green-500" />
+                </div>
+                <div className="text-center">
+                  <p className="text-sm font-medium text-gray-800">{fileName}</p>
+                  <p className="text-xs text-gray-500">Audio MP3</p>
+                </div>
+                <audio
+                  src={signedUrl}
+                  controls
+                  className="w-full"
+                  preload="metadata"
+                  onError={() => {
+                    console.error('Error loading audio:', signedUrl);
+                    toast.error('Error al cargar el audio');
+                  }}
+                >
+                  Tu navegador no soporta el elemento de audio.
+                </audio>
+              </div>
+            </div>
+          </div>
+        );
+      
+      default:
+        return (
+          <div className="flex flex-col items-center justify-center text-center space-y-4">
+            <div className="w-32 h-32 bg-orange-200 rounded-3xl flex items-center justify-center">
+              <Flame className="w-16 h-16 text-orange-600" />
+            </div>
+            <p className="text-orange-600 font-medium">Archivo no compatible</p>
+          </div>
+        );
     }
   };
 
@@ -133,35 +266,9 @@ const StreakDetail: React.FC = () => {
       {/* Main content card */}
       <div className="bg-white rounded-3xl shadow-xl overflow-hidden border border-gray-100">
         <div className="grid grid-cols-1 lg:grid-cols-2 min-h-[600px]">
-          {/* Left side - Image */}
+          {/* Left side - File Preview */}
           <div className="relative bg-gradient-to-br from-orange-50 to-red-100 flex items-center justify-center p-8">
-            {streak.icon ? (
-              <div className="relative w-full h-full max-w-md max-h-md">
-                {signedUrl ? (
-                  <img 
-                    src={signedUrl} 
-                    alt={streak.name}
-                    className="w-full h-full object-cover rounded-2xl shadow-2xl"
-                    onError={() => {
-                      console.error('Error loading image:', signedUrl);
-                      toast.error('Error al cargar la imagen');
-                    }}
-                  />
-                ) : (
-                  <div className="w-full h-full max-w-md max-h-md bg-orange-100 rounded-2xl flex items-center justify-center">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-600"></div>
-                  </div>
-                )}
-                <div className="absolute inset-0 rounded-2xl bg-gradient-to-t from-black/10 to-transparent"></div>
-              </div>
-            ) : (
-              <div className="flex flex-col items-center justify-center text-center space-y-4">
-                <div className="w-32 h-32 bg-orange-200 rounded-3xl flex items-center justify-center">
-                  <Flame className="w-16 h-16 text-orange-600" />
-                </div>
-                <p className="text-orange-600 font-medium">Sin imagen disponible</p>
-              </div>
-            )}
+            {renderFilePreview()}
           </div>
 
           {/* Right side - Details */}

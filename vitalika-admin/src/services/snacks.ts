@@ -10,6 +10,7 @@ export interface Snack {
   duration_min: number;
   area: string;
   avg_rating: number;
+  swap_rate: number; // New field for exchange rate
 }
 
 export const snackService = {

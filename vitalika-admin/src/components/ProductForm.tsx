@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { storeService, type Product } from '../services/store';
 import { toast } from 'react-hot-toast';
-import { Upload, X, ShoppingBag, CircleDollarSign, Star } from 'lucide-react';
+import { Upload, X, ShoppingBag, CircleDollarSign, Star, FileVideo, FileAudio, Image } from 'lucide-react';
 import api from '../services/api';
 
 interface ProductFormProps {
@@ -24,6 +24,23 @@ const typeOptions = [
   { value: 'Bronze', label: 'Bronze', color: 'text-orange-600', bg: 'bg-orange-50' }
 ];
 
+// Allowed MIME types for validation
+const ALLOWED_MIME_TYPES = [
+  // Images
+  'image/jpeg',
+  'image/jpg', 
+  'image/png',
+  'image/gif',
+  'image/webp',
+  'image/bmp',
+  'image/tiff',
+  // Video
+  'video/mp4',
+  // Audio
+  'audio/mpeg',
+  'audio/mp3'
+];
+
 const ProductForm: React.FC<ProductFormProps> = ({ product, isEditing = false }) => {
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
@@ -39,10 +56,14 @@ const ProductForm: React.FC<ProductFormProps> = ({ product, isEditing = false })
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [signedUrl, setSignedUrl] = useState<string | null>(null);
+  const [fileType, setFileType] = useState<'image' | 'video' | 'audio' | null>(null);
 
-  // Initialize preview URL for existing product
+  // Initialize preview URL and file type for existing product
   React.useEffect(() => {
     if (product?.icon && isEditing) {
+      const category = getFileTypeCategoryFromFilename(product.icon);
+      setFileType(category);
+      
       // Fetch signed URL for existing file
       fetchSignedUrl(product.icon);
     }
@@ -61,11 +82,77 @@ const ProductForm: React.FC<ProductFormProps> = ({ product, isEditing = false })
       
       const data = await response.json();
       setSignedUrl(data.url);
-      setPreviewUrl(data.url); // For images, use as preview
+      
+      // For images, also set as preview URL
+      const category = getFileTypeCategoryFromFilename(filename);
+      if (category === 'image') {
+        setPreviewUrl(data.url);
+      }
     } catch (error) {
       console.error('Error fetching signed URL:', error);
       toast.error('Error al cargar el archivo');
     }
+  };
+
+  // Determine file type category from filename
+  const getFileTypeCategoryFromFilename = (filename: string): 'image' | 'video' | 'audio' => {
+    const lowerFilename = filename.toLowerCase();
+    
+    if (lowerFilename.endsWith('.jpg') || lowerFilename.endsWith('.jpeg') || 
+        lowerFilename.endsWith('.png') || lowerFilename.endsWith('.gif') || 
+        lowerFilename.endsWith('.webp') || lowerFilename.endsWith('.bmp') || 
+        lowerFilename.endsWith('.tiff')) {
+      return 'image';
+    }
+    
+    if (lowerFilename.endsWith('.mp4')) {
+      return 'video';
+    }
+    
+    return 'audio';
+  };
+
+  // Validate file type
+  const validateFileType = (file: File): boolean => {
+    const mimeType = file.type.toLowerCase();
+    
+    // Check if the MIME type is in our allowed list
+    const isValidMimeType = ALLOWED_MIME_TYPES.includes(mimeType);
+    
+    // Additional check for file extensions (for better cross-platform compatibility)
+    const fileName = file.name.toLowerCase();
+    const isValidExtension = 
+      // Images
+      fileName.endsWith('.jpg') || fileName.endsWith('.jpeg') || 
+      fileName.endsWith('.png') || fileName.endsWith('.gif') || 
+      fileName.endsWith('.webp') || fileName.endsWith('.bmp') || 
+      fileName.endsWith('.tiff') ||
+      // Video
+      fileName.endsWith('.mp4') ||
+      // Audio
+      fileName.endsWith('.mp3');
+
+    return isValidMimeType || isValidExtension;
+  };
+
+  // Determine file type category
+  const getFileTypeCategory = (file: File): 'image' | 'video' | 'audio' => {
+    const mimeType = file.type.toLowerCase();
+    const fileName = file.name.toLowerCase();
+    
+    if (mimeType.startsWith('image/') || 
+        fileName.endsWith('.jpg') || fileName.endsWith('.jpeg') || 
+        fileName.endsWith('.png') || fileName.endsWith('.gif') || 
+        fileName.endsWith('.webp') || fileName.endsWith('.bmp') || 
+        fileName.endsWith('.tiff')) {
+      return 'image';
+    }
+    
+    if (mimeType.startsWith('video/') || fileName.endsWith('.mp4')) {
+      return 'video';
+    }
+    
+    return 'audio';
   };
 
   // Upload file to S3 using presigned POST URL
@@ -134,29 +221,35 @@ const ProductForm: React.FC<ProductFormProps> = ({ product, isEditing = false })
     const file = e.target.files?.[0];
     if (!file) return;
 
-    // Validate file type (only images for products)
-    if (!file.type.startsWith('image/')) {
-      toast.error('Solo se permiten archivos de imagen para las recompensas.');
-      e.target.value = '';
+    // Validate file type
+    if (!validateFileType(file)) {
+      toast.error('Tipo de archivo no válido. Solo se permiten imágenes (JPG, PNG, GIF, etc.), videos MP4 y audio MP3.');
+      e.target.value = ''; // Clear the input
       return;
     }
 
-    // Validate file size
-    const maxSize = 10 * 1024 * 1024; // 10MB
+    // Validate file size (optional - you can adjust the limit)
+    const maxSize = 100 * 1024 * 1024; // 100MB
     if (file.size > maxSize) {
-      toast.error('El archivo es demasiado grande. El tamaño máximo es 10MB.');
+      toast.error('El archivo es demasiado grande. El tamaño máximo es 100MB.');
       e.target.value = '';
       return;
     }
 
     setSelectedFile(file);
+    const category = getFileTypeCategory(file);
+    setFileType(category);
 
-    // Set preview for images
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      setPreviewUrl(reader.result as string);
-    };
-    reader.readAsDataURL(file);
+    // Set preview only for images
+    if (category === 'image') {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setPreviewUrl(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    } else {
+      setPreviewUrl(null);
+    }
 
     // Clear any existing signed URL since we have a new file
     setSignedUrl(null);
@@ -168,13 +261,15 @@ const ProductForm: React.FC<ProductFormProps> = ({ product, isEditing = false })
     } catch (error) {
       // Reset file selection on upload error
       setSelectedFile(null);
+      setFileType(null);
       setPreviewUrl(null);
       e.target.value = '';
     }
   };
 
-  const removeImage = () => {
+  const removeFile = () => {
     setSelectedFile(null);
+    setFileType(null);
     setPreviewUrl(null);
     setSignedUrl(null);
     setFormData(prev => ({ ...prev, icon_filename: '' }));
@@ -209,6 +304,116 @@ const ProductForm: React.FC<ProductFormProps> = ({ product, isEditing = false })
   };
 
   const selectedTypeOption = typeOptions.find(option => option.value === formData.type);
+
+  const getFileIcon = (type: 'image' | 'video' | 'audio' | null) => {
+    switch (type) {
+      case 'image':
+        return <Image className="w-8 h-8 text-blue-500" />;
+      case 'video':
+        return <FileVideo className="w-8 h-8 text-purple-500" />;
+      case 'audio':
+        return <FileAudio className="w-8 h-8 text-green-500" />;
+      default:
+        return <Upload className="w-8 h-8 text-purple-500" />;
+    }
+  };
+
+  const getFileTypeLabel = (type: 'image' | 'video' | 'audio' | null) => {
+    switch (type) {
+      case 'image':
+        return 'Imagen';
+      case 'video':
+        return 'Video MP4';
+      case 'audio':
+        return 'Audio MP3';
+      default:
+        return 'Archivo';
+    }
+  };
+
+  // Render file preview/player based on type
+  const renderFilePreview = () => {
+    const currentIconFilename = formData.icon_filename;
+    if (!currentIconFilename) return null;
+
+    const currentFileType = fileType || getFileTypeCategoryFromFilename(currentIconFilename);
+    const fileName = currentIconFilename; // Now it's just the filename
+
+    switch (currentFileType) {
+      case 'image':
+        return (
+          <div className="relative inline-block">
+            {(previewUrl || signedUrl) && (
+              <img
+                src={previewUrl || signedUrl || ''}
+                alt="Preview"
+                className="mx-auto h-48 w-48 object-cover rounded-2xl shadow-lg"
+                onError={() => {
+                  console.error('Error loading image preview');
+                  toast.error('Error al cargar la imagen');
+                }}
+              />
+            )}
+            <button
+              type="button"
+              onClick={removeFile}
+              className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-2 hover:bg-red-600 transition-colors duration-200 shadow-lg"
+            >
+              <X size={16} />
+            </button>
+          </div>
+        );
+      
+      case 'video':
+        return (
+          <div className="relative inline-block">
+            <div className="w-80 bg-gray-50 rounded-2xl border border-gray-200 overflow-hidden">
+              <div className="w-full h-48 bg-gray-100 flex items-center justify-center">
+                <div className="text-center">
+                  <FileVideo className="w-16 h-16 text-purple-500 mx-auto mb-2" />
+                  <p className="text-sm font-medium text-gray-800">{fileName}</p>
+                  <p className="text-xs text-gray-500">Video MP4</p>
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={removeFile}
+              className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-2 hover:bg-red-600 transition-colors duration-200 shadow-lg"
+            >
+              <X size={16} />
+            </button>
+          </div>
+        );
+      
+      case 'audio':
+        return (
+          <div className="relative inline-block">
+            <div className="w-80 bg-gray-50 rounded-2xl border border-gray-200 p-6">
+              <div className="flex flex-col items-center space-y-4">
+                <FileAudio className="w-16 h-16 text-green-500" />
+                <div className="text-center">
+                  <p className="text-sm font-medium text-gray-800">
+                    {fileName}
+                  </p>
+                  <p className="text-xs text-gray-500">Audio MP3</p>
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={removeFile}
+              className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-2 hover:bg-red-600 transition-colors duration-200 shadow-lg"
+            >
+              <X size={16} />
+            </button>
+          </div>
+        );
+      
+      default:
+        return null;
+    }
+  };
 
   return (
     <div className="max-w-4xl mx-auto">
@@ -315,36 +520,19 @@ const ProductForm: React.FC<ProductFormProps> = ({ product, isEditing = false })
           </div>
         </div>
 
-        {/* Image Upload Section */}
+        {/* File Upload Section */}
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
           <h3 className="text-lg font-semibold text-gray-800 mb-6 flex items-center">
             <div className="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center mr-3">
               <Upload className="w-4 h-4 text-green-600" />
             </div>
-            Imagen de la Recompensa
+            Archivo de la Recompensa
           </h3>
           
           <div className="border-2 border-dashed border-gray-200 rounded-2xl p-8 text-center hover:border-purple-300 transition-colors duration-200">
-            {(previewUrl || signedUrl) ? (
+            {formData.icon_filename ? (
               <div className="space-y-4">
-                <div className="relative inline-block">
-                  <img
-                    src={previewUrl || signedUrl || ''}
-                    alt="Preview"
-                    className="mx-auto h-48 w-48 object-cover rounded-2xl shadow-lg"
-                    onError={() => {
-                      console.error('Error loading image preview');
-                      toast.error('Error al cargar la imagen');
-                    }}
-                  />
-                  <button
-                    type="button"
-                    onClick={removeImage}
-                    className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-2 hover:bg-red-600 transition-colors duration-200 shadow-lg"
-                  >
-                    <X size={16} />
-                  </button>
-                </div>
+                {renderFilePreview()}
                 
                 {uploading && (
                   <div className="flex items-center justify-center space-x-2 text-purple-600">
@@ -365,22 +553,28 @@ const ProductForm: React.FC<ProductFormProps> = ({ product, isEditing = false })
                       uploading ? 'opacity-50 cursor-not-allowed' : ''
                     }`}
                   >
-                    {uploading ? 'Subiendo...' : 'Seleccionar imagen'}
+                    {uploading ? 'Subiendo...' : 'Seleccionar archivo'}
                     <input
                       id="file"
                       name="file"
                       type="file"
-                      accept="image/*"
+                      accept="image/*,video/mp4,audio/mpeg,audio/mp3,.mp4,.mp3"
                       className="sr-only"
                       onChange={handleFileChange}
                       disabled={uploading}
                     />
                   </label>
                   <p className="mt-2 text-sm text-gray-500">
-                    o arrastra y suelta una imagen aquí
+                    o arrastra y suelta un archivo aquí
                   </p>
                 </div>
-                <p className="text-xs text-gray-400">PNG, JPG, GIF hasta 10MB</p>
+                <div className="text-xs text-gray-400 space-y-1">
+                  <p>Tipos permitidos:</p>
+                  <p>• Imágenes: JPG, PNG, GIF, WebP, etc.</p>
+                  <p>• Video: MP4</p>
+                  <p>• Audio: MP3</p>
+                  <p>Tamaño máximo: 100MB</p>
+                </div>
               </div>
             )}
           </div>

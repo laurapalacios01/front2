@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, Clock, Activity as ActivityIcon, Target, Edit, Trash2, Star, FileVideo, FileAudio, Image } from 'lucide-react';
+import { ArrowLeft, Clock, Activity as ActivityIcon, Target, Edit, Trash2, Star, FileVideo, FileAudio, Image, TrendingUp } from 'lucide-react';
 import { snackService, type Snack } from '../services/snacks';
 import { toast } from 'react-hot-toast';
 import StarRating from '../components/StarRating';
@@ -374,6 +374,25 @@ const SnackDetail: React.FC = () => {
                   {snack.difficulty}
                 </span>
               </div>
+            </div>
+
+            {/* Swap Rate Section */}
+            <div className="bg-gradient-to-br from-indigo-50 to-indigo-100 rounded-2xl p-6 border border-indigo-200">
+              <div className="flex items-center space-x-3 mb-3">
+                <div className="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center">
+                  <TrendingUp className="w-5 h-5 text-white" />
+                </div>
+                <h3 className="text-sm font-semibold text-indigo-900 uppercase tracking-wide">Tasa de intercambio</h3>
+              </div>
+              <div className="flex items-center space-x-2">
+                <p className="text-2xl font-bold text-indigo-900">{snack.swap_rate != null ? snack.swap_rate.toFixed(2) : 'N/A'}</p>
+                <span className="px-3 py-1 bg-indigo-200 text-indigo-800 text-sm font-bold rounded-full border border-indigo-300">
+                  ratio
+                </span>
+              </div>
+              <p className="text-sm text-indigo-700 mt-2 opacity-80">
+                Índice de intercambio del snack en el sistema
+              </p>
             </div>
 
             {/* Area */}
