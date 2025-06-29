@@ -64,30 +64,61 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
   const maxValue = Math.max(...numericValues);
   const minValue = Math.min(...numericValues);
 
+  // Check if this is an impact metric that can have negative values
+  const isImpactMetric = metric.includes('impacto');
+
   // Calculate nice Y-axis scale
   const getYAxisScale = () => {
     if (maxValue === minValue) {
       if (maxValue === 0) {
-        return { min: 0, max: 10, step: 2 };
+        return { min: isImpactMetric ? -5 : 0, max: isImpactMetric ? 5 : 10, step: isImpactMetric ? 2 : 2 };
       } else {
-        const padding = maxValue * 0.1;
-        return { 
-          min: Math.max(0, maxValue - padding), 
-          max: maxValue + padding, 
-          step: padding / 2 
-        };
+        const padding = Math.abs(maxValue) * 0.1;
+        if (isImpactMetric) {
+          return { 
+            min: maxValue - padding, 
+            max: maxValue + padding, 
+            step: padding / 2 
+          };
+        } else {
+          return { 
+            min: Math.max(0, maxValue - padding), 
+            max: maxValue + padding, 
+            step: padding / 2 
+          };
+        }
       }
     }
 
     const range = maxValue - minValue;
     const padding = range * 0.1;
-    const adjustedMin = Math.max(0, minValue - padding);
-    const adjustedMax = maxValue + padding;
+    
+    let adjustedMin, adjustedMax;
+    
+    if (isImpactMetric) {
+      // For impact metrics, allow negative values and center around zero if needed
+      adjustedMin = minValue - padding;
+      adjustedMax = maxValue + padding;
+      
+      // If the range crosses zero, make sure zero is visible and well-positioned
+      if (minValue < 0 && maxValue > 0) {
+        const absMin = Math.abs(adjustedMin);
+        const absMax = Math.abs(adjustedMax);
+        const maxAbs = Math.max(absMin, absMax);
+        adjustedMin = -maxAbs;
+        adjustedMax = maxAbs;
+      }
+    } else {
+      // For non-impact metrics, keep the minimum at 0 or above
+      adjustedMin = Math.max(0, minValue - padding);
+      adjustedMax = maxValue + padding;
+    }
+    
     const adjustedRange = adjustedMax - adjustedMin;
     
     // Calculate nice step size
     const roughStep = adjustedRange / 5;
-    const magnitude = Math.pow(10, Math.floor(Math.log10(roughStep)));
+    const magnitude = Math.pow(10, Math.floor(Math.log10(Math.abs(roughStep))));
     const normalizedStep = roughStep / magnitude;
     
     let niceStep;
@@ -190,6 +221,11 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
     yTicks.push({ value, y });
   }
 
+  // Calculate zero line position for impact metrics
+  const zeroLineY = isImpactMetric && yScale.min < 0 && yScale.max > 0 
+    ? paddingTop + (1 - (0 - yScale.min) / (yScale.max - yScale.min)) * plotHeight 
+    : null;
+
   // Calculate points for the line chart
   const points = validData.map((item, index) => {
     const value = Number(item[metric]) || 0;
@@ -220,11 +256,13 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
 
   const pathData = createPath(points);
 
-  // Create area path (filled area under the line)
+  // Create area path (filled area under/over the line)
   const createAreaPath = (points: typeof points) => {
     if (points.length === 0) return '';
     
-    const baselineY = paddingTop + plotHeight;
+    // For impact metrics with negative values, use zero line as baseline
+    const baselineY = zeroLineY !== null ? zeroLineY : paddingTop + plotHeight;
+    
     let path = `M ${paddingLeft} ${baselineY}`;
     path += ` L ${points[0].x} ${points[0].y}`;
     
@@ -299,6 +337,20 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
               />
             ))}
             
+            {/* Zero line for impact metrics */}
+            {zeroLineY !== null && (
+              <line
+                x1={paddingLeft}
+                y1={zeroLineY}
+                x2={paddingLeft + plotWidth}
+                y2={zeroLineY}
+                stroke="#6b7280"
+                strokeWidth="2"
+                strokeDasharray="4,4"
+                opacity="0.7"
+              />
+            )}
+            
             {/* Vertical grid lines (X-axis) - only for labeled points */}
             {xAxisLabelIndices.map((index) => {
               const point = points[index];
@@ -371,7 +423,7 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
             );
           })}
           
-          {/* Area under the line */}
+          {/* Area under/over the line */}
           {areaPathData && (
             <path
               d={areaPathData}
@@ -393,61 +445,66 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
           )}
           
           {/* Data points */}
-          {points.map((point, index) => (
-            <g key={index} className="group">
-              {/* Invisible hover area */}
-              <circle
-                cx={point.x}
-                cy={point.y}
-                r="12"
-                fill="transparent"
-                className="cursor-pointer"
-              />
-              
-              {/* Main data point */}
-              <circle
-                cx={point.x}
-                cy={point.y}
-                r="4"
-                fill="white"
-                stroke={colors.stroke}
-                strokeWidth="3"
-                className="group-hover:r-6 transition-all duration-200 drop-shadow-sm"
-              />
-              
-              {/* Tooltip on hover */}
-              <g className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
-                <rect
-                  x={point.x - 35}
-                  y={point.y - 50}
-                  width="70"
-                  height="32"
-                  fill="rgba(0, 0, 0, 0.9)"
-                  rx="6"
-                  className="drop-shadow-lg"
+          {points.map((point, index) => {
+            const value = point.value;
+            const isNegative = isImpactMetric && value < 0;
+            
+            return (
+              <g key={index} className="group">
+                {/* Invisible hover area */}
+                <circle
+                  cx={point.x}
+                  cy={point.y}
+                  r="12"
+                  fill="transparent"
+                  className="cursor-pointer"
                 />
-                <text
-                  x={point.x}
-                  y={point.y - 35}
-                  textAnchor="middle"
+                
+                {/* Main data point */}
+                <circle
+                  cx={point.x}
+                  cy={point.y}
+                  r="4"
                   fill="white"
-                  fontSize="12"
-                  fontWeight="bold"
-                >
-                  {formatValue(point.value)}
-                </text>
-                <text
-                  x={point.x}
-                  y={point.y - 23}
-                  textAnchor="middle"
-                  fill="white"
-                  fontSize="10"
-                >
-                  {formatDate(point.fecha)}
-                </text>
+                  stroke={isNegative ? '#ef4444' : colors.stroke}
+                  strokeWidth="3"
+                  className="group-hover:r-6 transition-all duration-200 drop-shadow-sm"
+                />
+                
+                {/* Tooltip on hover */}
+                <g className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
+                  <rect
+                    x={point.x - 35}
+                    y={point.y - 50}
+                    width="70"
+                    height="32"
+                    fill="rgba(0, 0, 0, 0.9)"
+                    rx="6"
+                    className="drop-shadow-lg"
+                  />
+                  <text
+                    x={point.x}
+                    y={point.y - 35}
+                    textAnchor="middle"
+                    fill="white"
+                    fontSize="12"
+                    fontWeight="bold"
+                  >
+                    {formatValue(point.value)}
+                  </text>
+                  <text
+                    x={point.x}
+                    y={point.y - 23}
+                    textAnchor="middle"
+                    fill="white"
+                    fontSize="10"
+                  >
+                    {formatDate(point.fecha)}
+                  </text>
+                </g>
               </g>
-            </g>
-          ))}
+            );
+          })}
         </svg>
       </div>
 
@@ -457,6 +514,12 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
         <div className="flex items-center space-x-4">
           <span>Min: {formatValue(minValue)}</span>
           <span>Max: {formatValue(maxValue)}</span>
+          {isImpactMetric && minValue < 0 && (
+            <span className="text-xs text-gray-400">
+              <span className="inline-block w-2 h-2 bg-red-500 rounded-full mr-1"></span>
+              Valores negativos
+            </span>
+          )}
         </div>
       </div>
     </div>
