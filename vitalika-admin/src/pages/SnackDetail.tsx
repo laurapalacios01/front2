@@ -326,7 +326,7 @@ const SnackDetail: React.FC = () => {
               <p className="text-lg text-gray-600 leading-relaxed">{snack.description}</p>
             </div>
 
-            {/* Rating section */}
+            {/* Rating section - Updated for 3 stars */}
             <div className="bg-gradient-to-br from-yellow-50 to-yellow-100 rounded-2xl p-6 border border-yellow-200">
               <div className="flex items-center space-x-3 mb-3">
                 <div className="w-10 h-10 bg-yellow-600 rounded-xl flex items-center justify-center">
@@ -337,6 +337,7 @@ const SnackDetail: React.FC = () => {
               <div className="flex items-center space-x-4">
                 <StarRating 
                   rating={snack.avg_rating || 0} 
+                  maxStars={3}
                   size={24} 
                   showValue={false}
                 />
@@ -344,7 +345,7 @@ const SnackDetail: React.FC = () => {
                   <span className="text-2xl font-bold text-yellow-900">
                     {(snack.avg_rating || 0).toFixed(1)}
                   </span>
-                  <span className="text-sm text-yellow-700">de 5 estrellas</span>
+                  <span className="text-sm text-yellow-700">de 3 estrellas</span>
                 </div>
               </div>
             </div>

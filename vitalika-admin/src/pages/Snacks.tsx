@@ -241,6 +241,7 @@ const Snacks: React.FC = () => {
                   <td className="px-6 py-4 whitespace-nowrap">
                     <StarRating 
                       rating={snack.avg_rating || 0} 
+                      maxStars={3}
                       size={16} 
                       showValue={true}
                     />

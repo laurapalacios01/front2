@@ -11,7 +11,7 @@ interface StarRatingProps {
 
 const StarRating: React.FC<StarRatingProps> = ({ 
   rating, 
-  maxStars = 5, 
+  maxStars = 3, // Changed default from 5 to 3
   size = 16, 
   showValue = false,
   className = ""
