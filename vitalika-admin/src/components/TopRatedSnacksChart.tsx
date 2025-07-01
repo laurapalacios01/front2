@@ -63,8 +63,8 @@ const TopRatedSnacksChart: React.FC<TopRatedSnacksChartProps> = ({
     );
   }
 
-  // Calculate the maximum rating for scaling the bars
-  const maxRating = Math.max(...topRatedSnacks.map(snack => snack.avg_rating));
+  // Calculate the maximum rating for scaling the bars (now max 3)
+  const maxRating = 3; // Fixed to 3 stars maximum
 
   return (
     <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm hover:shadow-lg transition-shadow duration-300">
@@ -100,10 +100,11 @@ const TopRatedSnacksChart: React.FC<TopRatedSnacksChartProps> = ({
                   </span>
                 </div>
                 
-                {/* Rating display */}
+                {/* Rating display with 3 stars max */}
                 <div className="flex items-center space-x-2 flex-shrink-0">
                   <StarRating 
                     rating={snack.avg_rating} 
+                    maxStars={3}
                     size={14} 
                     showValue={false}
                   />
@@ -143,7 +144,7 @@ const TopRatedSnacksChart: React.FC<TopRatedSnacksChartProps> = ({
       {/* Footer info */}
       <div className="mt-6 pt-4 border-t border-gray-100">
         <p className="text-xs text-gray-500 text-center">
-          Mostrando los {topRatedSnacks.length} snacks mejor valorados
+          Mostrando los {topRatedSnacks.length} snacks mejor valorados (escala 1-3 estrellas)
         </p>
       </div>
     </div>
